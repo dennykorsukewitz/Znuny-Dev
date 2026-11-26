@@ -7,6 +7,9 @@ services:
   znuny-mariadb:
     image: mariadb:10.11
     container_name: znuny-mariadb
+    # The Znuny web installer (and package installs) require max_allowed_packet of at least 64 MB.
+    # The web installer's database check requires innodb_log_file_size of at least 256 MB (512 MB recommended).
+    command: ["--max_allowed_packet=134217728", "--innodb_log_file_size=512M"]
     ports:
       - "3307:3306"
     environment:

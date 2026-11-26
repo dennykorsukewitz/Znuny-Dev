@@ -7,6 +7,9 @@ services:
   znuny-mysql:
     image: mysql:8.0
     container_name: znuny-mysql
+    # The web installer and package installs require max_allowed_packet > 64 MB and
+    # innodb_redo_log_capacity of at least 256 MB (512 MB recommended).
+    command: ["--max_allowed_packet=134217728", "--innodb_redo_log_capacity=536870912"]
     ports:
       - "3308:3306"
     environment:

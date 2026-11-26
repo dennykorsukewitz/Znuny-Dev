@@ -226,7 +226,7 @@ zd release 1.0.0
 
 Shared Chrome for browser unit tests. One container on `znuny-network`, hostname `selenium`, port `4444`. Dedicated instances are on their own network and cannot reach this hub.
 
-Default image is Selenium 3 (`selenium/standalone-chrome:3.141.59-oxygen`). Selenium 4 (`selenium/standalone-chrome:4.49.0`) uses the same container name when you ask for it. Only one of them runs.
+Default image is Selenium 3 (`selenium/standalone-chrome-debug:3.141.59-oxygen`, the debug variant is required for VNC; the non-debug image has no VNC server). Selenium 4 (`selenium/standalone-chrome:4.49.0`) uses the same container name when you ask for it. Only one of them runs.
 
 ```bash
 zd selenium start
@@ -237,7 +237,7 @@ zd selenium stop
 zd selenium remove
 ```
 
-Selenium 3 VNC: `vnc://127.0.0.1:5900/` (password `secret`). Selenium 4 noVNC: `http://127.0.0.1:7900/` (no password).
+Selenium 3 watch: noVNC in the browser at `http://127.0.0.1:7900/vnc.html?autoconnect=1&resize=scale&password=secret` (sidecar container `znuny-novnc`, started and removed together with the hub), or native VNC `vnc://127.0.0.1:5900/` (password `secret`). Selenium 4 noVNC: `http://127.0.0.1:7900/` (no password). Host port 7900 belongs to the sidecar for Selenium 3 and to the hub itself for Selenium 4.
 
 Docker marks the container healthy when `/wd/hub/status` or `/status` reports `ready`.
 

@@ -359,7 +359,7 @@ _service_image() {
             fi
             case "$major" in
                 4) printf 'selenium/standalone-chrome:4.49.0' ;;
-                *) printf 'selenium/standalone-chrome:3.141.59-oxygen' ;;
+                *) printf 'selenium/standalone-chrome-debug:3.141.59-oxygen' ;;
             esac
             ;;
         *mariadb) printf 'mariadb:10.11' ;;
@@ -423,14 +423,17 @@ _print_one_service_json() {
     printf '"docker_status":"%s",' "$(json_escape_string "$docker_status")"
     printf '"ports":"%s",' "$(json_escape_string "$ports")"
     printf '"image":"%s"' "$(json_escape_string "$image")"
-    # Selenium 4 serves noVNC on 7900. Selenium 3 only has VNC on 5900.
-    case "$image" in
-        *:4.*)
-            if [ "$kind" = "selenium" ]; then
+    # Selenium 4 serves noVNC on 7900. Selenium 3 (debug image) gets it from the znuny-novnc sidecar on 7900.
+    if [ "$kind" = "selenium" ]; then
+        case "$image" in
+            *:4.*)
                 printf ',"url":"http://127.0.0.1:7900/"'
-            fi
-            ;;
-    esac
+                ;;
+            *chrome-debug:3.*)
+                printf ',"url":"http://127.0.0.1:7900/vnc.html?autoconnect=1&resize=scale&password=secret"'
+                ;;
+        esac
+    fi
     printf '}'
 }
 

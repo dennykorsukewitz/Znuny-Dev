@@ -117,7 +117,7 @@ function mockSeleniumService(running) {
         ports: running
             ? "127.0.0.1:4444->4444/tcp, 127.0.0.1:5900->5900/tcp"
             : "",
-        image: "selenium/standalone-chrome:3.141.59-oxygen",
+        image: "selenium/standalone-chrome-debug:3.141.59-oxygen",
     };
 }
 

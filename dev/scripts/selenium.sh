@@ -5,14 +5,16 @@
 
 set -e
 
-SELENIUM_IMAGE_3='selenium/standalone-chrome:3.141.59-oxygen'
+SELENIUM_IMAGE_3='selenium/standalone-chrome-debug:3.141.59-oxygen'
 SELENIUM_IMAGE_4='selenium/standalone-chrome:4.49.0'
+# Selenium 3 has no built-in noVNC. The `novnc` sidecar (dev/docker/selenium-novnc) proxies selenium:5900.
+SELENIUM_NOVNC_URL_3='http://127.0.0.1:7900/vnc.html?autoconnect=1&resize=scale&password=secret'
 
 show_usage_selenium() {
     print_header "znuny-dev selenium"
     echo ""
     print_status "Shared Chrome on znuny-network, hostname selenium:4444"
-    print_status "Default image: ${SELENIUM_IMAGE_3} (VNC vnc://127.0.0.1:5900/, password secret)"
+    print_status "Default image: ${SELENIUM_IMAGE_3} (VNC vnc://127.0.0.1:5900/ password secret, noVNC http://127.0.0.1:7900/ via sidecar znuny-novnc)"
     print_status "Optional image: ${SELENIUM_IMAGE_4} (noVNC http://127.0.0.1:7900/)"
     echo ""
     print_command "${ZD_CMD:-./znuny-dev.sh} selenium start      # Start Selenium 3, or the major saved by the last start"
@@ -91,6 +93,10 @@ compose_selenium() {
     if [ "${SELENIUM_PLATFORM:-}" = "linux/amd64" ]; then
         compose_args+=(-f compose-selenium-amd64.yml)
     fi
+    # Selenium 4 publishes its own noVNC on 7900. Major 3 uses the novnc sidecar instead.
+    if [ "${SELENIUM_MAJOR:-}" = "4" ]; then
+        compose_args+=(-f compose-selenium-4.yml)
+    fi
     (
         cd "$compose_dir" && $dc "${compose_args[@]}" -p znuny "$@"
     )
@@ -121,23 +127,32 @@ selenium_ensure_started() {
     current=$(selenium_running_image)
     selenium_save_major "$major"
     export SELENIUM_IMAGE="$image"
+    export SELENIUM_MAJOR="$major"
     if [ "$major" = "3" ]; then
         export SELENIUM_PLATFORM="linux/amd64"
     else
         unset SELENIUM_PLATFORM
     fi
     selenium_ensure_network
+    if [ "$major" = "4" ]; then
+        # Selenium 4 serves noVNC on host port 7900 itself: free it from the sidecar first.
+        docker rm -f znuny-novnc >/dev/null 2>&1 || true
+    fi
     if [ -n "$current" ] && [ "$current" != "$image" ]; then
         print_status "Switching Selenium image from $current to $image"
         compose_selenium up -d --force-recreate --no-deps selenium
     else
         compose_selenium up -d --no-deps selenium
     fi
+    if [ "$major" = "3" ]; then
+        compose_selenium up -d --build --no-deps novnc
+    fi
     print_success "Selenium ${major}: ${image}"
     print_success "Hub: http://selenium:4444/wd/hub"
     if [ "$major" = "4" ]; then
         print_success "noVNC: http://127.0.0.1:7900/"
     else
+        print_success "noVNC: ${SELENIUM_NOVNC_URL_3}"
         print_success "VNC: vnc://127.0.0.1:5900/ (password secret)"
     fi
 }
@@ -167,6 +182,7 @@ selenium() {
         fi
         print_status "Stopping Selenium container..."
         compose_selenium stop selenium
+        docker stop znuny-novnc >/dev/null 2>&1 || true
         print_success "Selenium stopped."
         ;;
     restart)
@@ -177,6 +193,7 @@ selenium() {
         print_status "Restarting Selenium container..."
         if docker ps -a --format '{{.Names}}' | grep -qx 'znuny-selenium'; then
             compose_selenium restart selenium
+            docker restart znuny-novnc >/dev/null 2>&1 || true
             local image
             image=$(selenium_running_image)
             print_success "Selenium restarted (${image:-unknown image})."
@@ -196,6 +213,7 @@ selenium() {
         # znuny-network while instance containers are still attached.
         compose_selenium stop selenium || true
         docker rm -f znuny-selenium 2>/dev/null || true
+        docker rm -f znuny-novnc 2>/dev/null || true
         print_success "Selenium removed. Run: ${ZD_CMD:-./znuny-dev.sh} selenium start"
         ;;
     status)
@@ -212,7 +230,14 @@ selenium() {
             print_status "Hub hostname selenium:4444"
             case "$image" in
                 *:4.*) print_status "noVNC: http://127.0.0.1:7900/" ;;
-                *) print_status "VNC: vnc://127.0.0.1:5900/ (password secret)" ;;
+                *)
+                    if docker ps --format '{{.Names}}' 2>/dev/null | grep -q '^znuny-novnc$'; then
+                        print_status "noVNC: ${SELENIUM_NOVNC_URL_3}"
+                    else
+                        print_status "noVNC sidecar znuny-novnc is not running (run: ${ZD_CMD:-./znuny-dev.sh} selenium start)"
+                    fi
+                    print_status "VNC: vnc://127.0.0.1:5900/ (password secret)"
+                    ;;
             esac
         else
             print_status "Selenium container is not running (next start uses major ${major})."

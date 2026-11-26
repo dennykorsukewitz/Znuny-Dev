@@ -1,0 +1,6 @@
+# Applied by selenium.sh for major 4 only.
+# Selenium 4 serves noVNC itself on 7900. For major 3 the novnc sidecar owns host port 7900.
+services:
+  selenium:
+    ports:
+      - "127.0.0.1:7900:7900"

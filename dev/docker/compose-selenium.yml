@@ -4,10 +4,11 @@
 # Hostname `selenium` on znuny-network is what scripts/test/Selenium expect (port 4444).
 # Default image is Selenium 3. `zd selenium start 4` exports SELENIUM_IMAGE for Selenium 4.
 # Run: zd selenium start
-# Selenium 3 VNC: vnc://127.0.0.1:5900/ (password secret). Selenium 4 noVNC: http://127.0.0.1:7900/
+# Selenium 3 (debug image): VNC vnc://127.0.0.1:5900/ (password secret) and noVNC via the `novnc` sidecar
+# on http://127.0.0.1:7900/. Selenium 4 serves noVNC itself on 7900 (compose-selenium-4.yml).
 services:
   selenium:
-    image: ${SELENIUM_IMAGE:-selenium/standalone-chrome:3.141.59-oxygen}
+    image: ${SELENIUM_IMAGE:-selenium/standalone-chrome-debug:3.141.59-oxygen}
     container_name: znuny-selenium
     shm_size: "2gb"
     environment:
@@ -15,7 +16,6 @@ services:
     ports:
       - "127.0.0.1:4444:4444"
       - "127.0.0.1:5900:5900"
-      - "127.0.0.1:7900:7900"
     networks:
       znuny-network:
         aliases:
@@ -31,6 +31,18 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+
+  # noVNC web client for Selenium 3. selenium.sh starts it for major 3 and removes it for major 4.
+  novnc:
+    build:
+      context: ./selenium-novnc
+    image: znuny-selenium-novnc:local
+    container_name: znuny-novnc
+    ports:
+      - "127.0.0.1:7900:8080"
+    networks:
+      - znuny-network
+    restart: unless-stopped
 
 networks:
   znuny-network:

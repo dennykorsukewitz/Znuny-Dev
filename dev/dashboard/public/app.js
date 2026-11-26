@@ -2116,18 +2116,7 @@
         }
         lines += "</tbody></table></div>";
         lines += '<div class="service-actions">';
-        lines +=
-            '<button type="button" class="actions-menu-item" data-service-command="service-start" data-service-name="' +
-            escapeHtml(service.name || "") +
-            '">Start</button>';
-        lines +=
-            '<button type="button" class="actions-menu-item" data-service-command="service-stop" data-service-name="' +
-            escapeHtml(service.name || "") +
-            '">Stop</button>';
-        lines +=
-            '<button type="button" class="actions-menu-item" data-service-command="service-restart" data-service-name="' +
-            escapeHtml(service.name || "") +
-            '">Restart</button>';
+        lines += serviceCommandButtonsHtml(service);
         lines += "</div></article>";
         return lines;
     }
@@ -2152,19 +2141,33 @@
         return html;
     }
 
-    function serviceActionsHtml(service) {
+    /**
+     * Service command buttons. Running: Stop + Restart (no Start).
+     * Stopped: Start only (no Stop / Restart).
+     */
+    function serviceCommandButtonsHtml(service) {
         var name = escapeHtml(service.name || "");
+        if (!service.running) {
+            return (
+                '<button type="button" class="actions-menu-item" data-service-command="service-start" data-service-name="' +
+                name +
+                '">Start</button>'
+            );
+        }
         return (
-            '<div class="service-actions service-actions-menu">' +
-            '<button type="button" class="actions-menu-item" data-service-command="service-start" data-service-name="' +
-            name +
-            '">Start</button>' +
             '<button type="button" class="actions-menu-item" data-service-command="service-stop" data-service-name="' +
             name +
             '">Stop</button>' +
             '<button type="button" class="actions-menu-item" data-service-command="service-restart" data-service-name="' +
             name +
-            '">Restart</button>' +
+            '">Restart</button>'
+        );
+    }
+
+    function serviceActionsHtml(service) {
+        return (
+            '<div class="service-actions service-actions-menu">' +
+            serviceCommandButtonsHtml(service) +
             "</div>"
         );
     }

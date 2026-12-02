@@ -525,3 +525,90 @@ form[action=""] > table:only-child {
   background: var(--blackish-950);
   color: #fff;
 }
+
+/* Highlight accents — dashboard palette, used sparingly.
+   orange: primary action, active item · teal: checked rows, keywords ·
+   indigo: numbers · purple: default/secondary buttons and links in SQL output. */
+:root {
+  --accent-teal: #0d9488;
+  --accent-indigo: #6366f1;
+  --accent-purple: #8a4fff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent-teal: #2dd4bf;
+    --accent-indigo: #a5b4fc;
+    --accent-purple: #b99bff;
+  }
+}
+
+/* Sidebar: hover marks the row with an orange edge; active table is a filled orange pill. */
+#tables li:hover {
+  box-shadow: inset 3px 0 0 var(--orange);
+}
+
+#tables a.active,
+#tables a.structure.active {
+  background: var(--orange);
+  color: #fff !important;
+  padding: 0 6px;
+  border-radius: 4px;
+}
+
+/* Checked rows: teal tint instead of the generic orange. */
+.js .checkable .checked td,
+.js .checkable .checked th {
+  background: color-mix(in srgb, var(--accent-teal) 20%, var(--surface));
+}
+
+/* Column headers: orange rule under the dark header bar. */
+thead th,
+thead td {
+  border-bottom: 2px solid var(--orange);
+}
+
+/* Default (primary form) buttons: purple, so orange stays for plain actions. */
+input.default,
+input[type="submit"].default {
+  background: var(--accent-purple);
+}
+
+input.default:hover,
+input[type="submit"].default:hover {
+  background: color-mix(in srgb, var(--accent-purple) 85%, #000);
+}
+
+/* SQL output: teal keywords, indigo numbers, orange strings. */
+.jush-sql,
+.jush-sql_code,
+.jush-sqlite,
+.jush-pgsql {
+  color: var(--text);
+}
+
+.jush-sql_code .jush-sql_kw,
+.jush-kw,
+.jush-sql_kw {
+  color: var(--accent-teal);
+  font-weight: 600;
+}
+
+.jush-num,
+.jush-clr {
+  color: var(--accent-indigo);
+}
+
+.jush a,
+.jush-sql a {
+  color: var(--accent-purple);
+}
+
+/* Errors and messages keep their colour, with a left rule for scanning. */
+.error {
+  border-left: 4px solid var(--bad);
+}
+
+.message {
+  border-left: 4px solid var(--ok);
+}

@@ -49,6 +49,10 @@ if [ -f "$(dirname "$0")/selenium.sh" ]; then
     source "$(dirname "$0")/selenium.sh"
 fi
 
+if [ -f "$(dirname "$0")/adminer.sh" ]; then
+    source "$(dirname "$0")/adminer.sh"
+fi
+
 if [ -f "$(dirname "$0")/instance/execute.sh" ]; then
     source "$(dirname "$0")/instance/execute.sh"
 fi
@@ -2472,6 +2476,10 @@ main() {
             ;;
         selenium)
             selenium "$@"
+            exit 0
+            ;;
+        adminer)
+            adminer "$@"
             exit 0
             ;;
         create)

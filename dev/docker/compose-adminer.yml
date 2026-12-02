@@ -1,0 +1,41 @@
+# Adminer (web DB client) for the shared Znuny databases: http://127.0.0.1:${ADMINER_PORT:-9997}/
+# Same Compose project as instances: docker compose -p znuny (see dev/scripts/adminer.sh).
+# Never use `compose down --remove-orphans`: other project containers would count as orphans.
+# Joins znuny-network, so it reaches shared DB containers by name (znuny-mariadb, znuny-mysql, znuny-postgresql).
+# Dedicated instance databases are not on znuny-network and are not reachable from here.
+# One-click login: adminer/znuny-login.php?server=<container> logs in as root / postgres (used by the dashboard links).
+# Design: adminer/adminer.css reuses the dashboard palette (light + dark via prefers-color-scheme).
+# Run: zd adminer start
+services:
+  adminer:
+    image: adminer:latest
+    container_name: znuny-adminer
+    ports:
+      # IPv4 + IPv6 loopback so http://localhost:9997/ works when localhost resolves to ::1
+      - "127.0.0.1:${ADMINER_PORT:-9997}:8080"
+      - "[::1]:${ADMINER_PORT:-9997}:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: "${ADMINER_DEFAULT_SERVER:-znuny-mariadb}"
+      # znuny-login.php requests Adminer from inside the container: the built-in server needs >1 worker.
+      PHP_CLI_SERVER_WORKERS: "4"
+      # Root credentials for the one-click login (znuny-login.php).
+      MARIADB_ROOT_PASSWORD: "${MARIADB_ROOT_PASSWORD:-root}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-root}"
+      POSTGRES_ROOT_PASSWORD: "${POSTGRES_ROOT_PASSWORD:-${POSTGRES_PASSWORD:-postgres_shared}}"
+    volumes:
+      - ./adminer/adminer.css:/var/www/html/adminer.css:ro
+      - ./adminer/znuny-login.php:/var/www/html/znuny-login.php:ro
+    networks:
+      - znuny-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 8080) ? 0 : 1);'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+networks:
+  znuny-network:
+    external: true
+    name: znuny-network

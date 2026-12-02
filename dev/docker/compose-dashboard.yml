@@ -28,6 +28,7 @@ services:
       PORT: "3000"
       OPENER_PORT: "${OPENER_PORT:-9998}"
       OPENER_HOST: host.docker.internal
+      ADMINER_PORT: "${ADMINER_PORT:-9997}"
       HOST_UID: "${HOST_UID:-}"
       HOST_GID: "${HOST_GID:-}"
     networks:

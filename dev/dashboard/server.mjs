@@ -135,9 +135,9 @@ const ZD_REGISTRY = {
     "service-restart": { service: true },
 };
 
-/** Shared DB containers and per-instance DB containers, plus Selenium. */
+/** Shared DB containers and per-instance DB containers, plus Selenium and Adminer. */
 const SERVICE_NAME_RE =
-    /^znuny-(mariadb|mysql|postgresql|selenium)$|^znuny-[a-z0-9][a-z0-9._-]{0,80}-(mariadb|mysql|postgresql)$/;
+    /^znuny-(mariadb|mysql|postgresql|selenium|adminer)$|^znuny-[a-z0-9][a-z0-9._-]{0,80}-(mariadb|mysql|postgresql)$/;
 
 function jsonError(res, status, error, detail) {
     const payload = { error };
@@ -698,6 +698,10 @@ function handleServiceCommand(res, command, name) {
     const action = command.slice("service-".length);
     if (name === "znuny-selenium") {
         runInstanceScript(["selenium", action], res);
+        return;
+    }
+    if (name === "znuny-adminer") {
+        runInstanceScript(["adminer", action], res);
         return;
     }
     const child = spawn("docker", [action, name], {

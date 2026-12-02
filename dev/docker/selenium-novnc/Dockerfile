@@ -8,5 +8,8 @@ RUN apt-get update \
 
 EXPOSE 8080
 
+# serve.py: websockify + noVNC web root with no-store headers (see file header).
+COPY serve.py /serve.py
+
 # Proxies the browser (WebSocket) to the VNC server of the hub container on znuny-network.
-CMD ["websockify", "--web=/usr/share/novnc", "8080", "selenium:5900"]
+CMD ["python3", "/serve.py"]

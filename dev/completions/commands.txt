@@ -24,6 +24,7 @@ build
 status
 dashboard
 selenium
+adminer
 log
 container-log
 shell

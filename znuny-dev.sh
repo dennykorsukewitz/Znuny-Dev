@@ -426,6 +426,9 @@ main() {
         selenium)
             "$SCRIPTS_DIR/instance.sh" selenium "${@:2}"
             ;;
+        adminer)
+            "$SCRIPTS_DIR/instance.sh" adminer "${@:2}"
+            ;;
         instance-log|log)
             "$SCRIPTS_DIR/instance.sh" log "${@:2}"
             ;;

@@ -79,7 +79,7 @@ GUI **Dashboard restart** asks the host helper to run `zd dashboard restart` (co
 
 - List instances (cards or table), sort and filter layout
 - See Docker health (instance + database)
-- Services block under the instances: database containers and Selenium (image, start / stop / restart, noVNC when the hub is Selenium 4)
+- Services block under the instances: database containers, Selenium (image, start / stop / restart, noVNC link) and Adminer (start / stop / restart, Open link). Shared database cards have an **Adminer** button that opens the Adminer login with server and user prefilled (default `http://127.0.0.1:9997/`, `ADMINER_PORT`)
 - Start / stop / restart / build / remove instances
 - Open Znuny agent/customer login links
 - Open host workspace / IDE

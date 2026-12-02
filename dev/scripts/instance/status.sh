@@ -302,9 +302,9 @@ show_all_instance_status() {
 #   _get_release_version            VERSION from host RELEASE or /opt/znuny/RELEASE in container.
 #   _print_one_instance_json         Build one instance JSON object (used in a loop by the collector).
 
-# Shared and dedicated database containers, plus the Selenium browser container.
-# Selenium is always listed so the dashboard can start it when the container is absent.
-# Order: Selenium first, other non-database services later, databases last.
+# Shared and dedicated database containers, plus the Selenium browser and Adminer containers.
+# Selenium and Adminer are always listed so the dashboard can start them when the container is absent.
+# Order: Selenium, Adminer, other non-database services later, databases last.
 _service_label() {
     local name="$1"
     local engine=""
@@ -312,6 +312,10 @@ _service_label() {
     case "$name" in
         znuny-selenium)
             printf 'Selenium'
+            return 0
+            ;;
+        znuny-adminer)
+            printf 'Adminer'
             return 0
             ;;
         znuny-mariadb)
@@ -362,6 +366,7 @@ _service_image() {
                 *) printf 'selenium/standalone-chrome-debug:3.141.59-oxygen' ;;
             esac
             ;;
+        znuny-adminer) printf 'adminer:latest' ;;
         *mariadb) printf 'mariadb:10.11' ;;
         *mysql) printf 'mysql:8.0' ;;
         *postgresql) printf 'postgres:15' ;;
@@ -375,9 +380,10 @@ _print_one_service_json() {
     local shared=false
     case "$name" in
         znuny-selenium) kind="selenium" ;;
+        znuny-adminer) kind="adminer" ;;
     esac
     case "$name" in
-        znuny-mariadb|znuny-mysql|znuny-postgresql|znuny-selenium) shared=true ;;
+        znuny-mariadb|znuny-mysql|znuny-postgresql|znuny-selenium|znuny-adminer) shared=true ;;
     esac
 
     local running=false
@@ -434,6 +440,26 @@ _print_one_service_json() {
                 ;;
         esac
     fi
+    # One-click Adminer login (znuny-login.php logs in as root / postgres and redirects into Adminer).
+    local adminer_base="http://127.0.0.1:${ADMINER_PORT:-9997}/"
+    local adminer_login="${adminer_base}znuny-login.php?server="
+    case "$name" in
+        znuny-adminer)
+            # Open: log in to the first running shared database (MariaDB, MySQL, PostgreSQL), else plain Adminer.
+            local adminer_open="$adminer_base"
+            local shared_db
+            for shared_db in znuny-mariadb znuny-mysql znuny-postgresql; do
+                if printf '%s\n' "$_SJC_PS_NAMES" | grep -qxF "$shared_db"; then
+                    adminer_open="${adminer_login}${shared_db}"
+                    break
+                fi
+            done
+            printf ',"url":"%s"' "$(json_escape_string "$adminer_open")"
+            ;;
+        znuny-mariadb|znuny-mysql|znuny-postgresql)
+            printf ',"adminer_url":"%s"' "$(json_escape_string "${adminer_login}${name}")"
+            ;;
+    esac
     printf '}'
 }
 
@@ -444,7 +470,7 @@ _print_services_json() {
         while IFS= read -r name; do
             [ -n "$name" ] || continue
             case "$name" in
-                znuny-selenium) ;;
+                znuny-selenium|znuny-adminer) ;;
                 znuny-mariadb|znuny-mysql|znuny-postgresql) db_names+=("$name") ;;
                 znuny-*-mariadb|znuny-*-mysql|znuny-*-postgresql) db_names+=("$name") ;;
             esac
@@ -458,6 +484,8 @@ _print_services_json() {
 
     printf '"services":['
     _print_one_service_json "znuny-selenium"
+    printf ','
+    _print_one_service_json "znuny-adminer"
     local db_name
     if [ -n "$sorted" ]; then
         while IFS= read -r db_name; do

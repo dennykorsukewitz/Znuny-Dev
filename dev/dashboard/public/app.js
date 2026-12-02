@@ -2044,7 +2044,7 @@
                 dotClass = "warning";
             }
         }
-        var kind = service.kind === "selenium" ? "instance" : "database";
+        var kind = serviceKind(service) === "database" ? "database" : "instance";
         return (
             '<span class="container-status status-dot' +
             (dotClass ? " " + dotClass : "") +
@@ -2054,17 +2054,54 @@
         );
     }
 
-    /** noVNC link for Selenium. Tooltip includes a password only when one is set. */
-    function seleniumLoginHtml(service) {
-        if (!service || service.kind !== "selenium") {
+    /** Service kind for styling: selenium, adminer, or database (default). */
+    function serviceKind(service) {
+        var kind = service && service.kind;
+        return kind === "selenium" || kind === "adminer" ? kind : "database";
+    }
+
+    function serviceKindLabel(kind) {
+        if (kind === "selenium") {
+            return "Selenium";
+        }
+        if (kind === "adminer") {
+            return "DB-Client";
+        }
+        return "Database";
+    }
+
+    /** Health pill / dot wording: only database containers use the database tooltips. */
+    function servicePillKind(kind) {
+        return kind === "database" ? "database" : "instance";
+    }
+
+    /**
+     * Login link: noVNC for Selenium, Adminer UI for Adminer, Adminer login (server + user
+     * prefilled) for shared databases. Tooltip includes a password only when one is set.
+     */
+    function serviceLoginHtml(service) {
+        if (!service) {
             return '<span class="cell-muted">—</span>';
         }
-        var url = service.url || "";
+        var kind = serviceKind(service);
+        var url = "";
+        var label = "Watch";
+        var title = "Open noVNC";
+        if (kind === "selenium") {
+            url = service.url || "";
+        } else if (kind === "adminer") {
+            url = service.url || "";
+            label = "Open";
+            title = "Open Adminer (logged in automatically)";
+        } else {
+            url = service.adminer_url || "";
+            label = "Adminer";
+            title = "Open in Adminer (logged in automatically)";
+        }
         if (!url) {
             return '<span class="cell-muted">—</span>';
         }
         var password = service.password || "";
-        var title = "Open noVNC";
         if (password) {
             title = TOOLTIPS.login.titlePrefix + password;
         }
@@ -2074,13 +2111,15 @@
             escapeHtml(url) +
             '" target="_blank" rel="noopener noreferrer" title="' +
             escapeHtml(title) +
-            '">Watch</a></span>'
+            '">' +
+            escapeHtml(label) +
+            "</a></span>"
         );
     }
 
     function renderServiceCard(service) {
-        var kind = service.kind === "selenium" ? "selenium" : "database";
-        var kindLabel = kind === "selenium" ? "Selenium" : "Database";
+        var kind = serviceKind(service);
+        var kindLabel = serviceKindLabel(kind);
         var scope = service.shared ? "Shared" : "Dedicated";
         var lines = "";
         lines +=
@@ -2098,7 +2137,7 @@
         lines += '<table class="instance-detail-table"><tbody>';
         lines += detailRow(
             "Container",
-            healthPill(service.health, service.running, kind === "selenium" ? "instance" : "database") +
+            healthPill(service.health, service.running, servicePillKind(kind)) +
                 " <code>" +
                 escapeHtml(service.name || "") +
                 "</code>"
@@ -2111,8 +2150,8 @@
         if (service.ports) {
             lines += detailRow("Ports", "<code>" + escapeHtml(service.ports) + "</code>");
         }
-        if (kind === "selenium") {
-            lines += detailRow("Login", seleniumLoginHtml(service));
+        if (kind !== "database" || service.adminer_url) {
+            lines += detailRow("Login", serviceLoginHtml(service));
         }
         lines += "</tbody></table></div>";
         lines += '<div class="service-actions">';
@@ -2195,10 +2234,10 @@
     }
 
     function renderServiceTableRow(service) {
-        var kind = service.kind === "selenium" ? "selenium" : "database";
-        var kindLabel = kind === "selenium" ? "Selenium" : "Database";
+        var kind = serviceKind(service);
+        var kindLabel = serviceKindLabel(kind);
         var scope = service.shared ? "Shared" : "Dedicated";
-        var pillKind = kind === "selenium" ? "instance" : "database";
+        var pillKind = servicePillKind(kind);
         var nameHtml =
             "<strong>" + escapeHtml(service.label || service.name || "") + "</strong>";
         return (
@@ -2229,7 +2268,7 @@
             escapeHtml(service.ports || "—") +
             "</code></td>" +
             '<td class="cell-login">' +
-            seleniumLoginHtml(service) +
+            serviceLoginHtml(service) +
             "</td>" +
             '<td class="cell-actions">' +
             serviceActionsHtml(service) +
@@ -2237,10 +2276,11 @@
         );
     }
 
-    /** Selenium first, other non-database kinds next, databases last. */
+    /** Selenium first, Adminer next, other non-database kinds after, databases last. */
     function orderedServices(data) {
         var list = (data && data.services) || [];
         var selenium = [];
+        var adminer = [];
         var others = [];
         var databases = [];
         var i;
@@ -2252,13 +2292,15 @@
             kind = list[i].kind;
             if (kind === "selenium") {
                 selenium.push(list[i]);
+            } else if (kind === "adminer") {
+                adminer.push(list[i]);
             } else if (kind && kind !== "database") {
                 others.push(list[i]);
             } else {
                 databases.push(list[i]);
             }
         }
-        return selenium.concat(others, databases);
+        return selenium.concat(adminer, others, databases);
     }
 
     function renderServices(data) {

@@ -100,6 +100,7 @@ zd container-log
 | `zd del <framework>` | Cache delete + loader cleanup |
 | `zd unit <framework>` | Unit tests (`Dev::UnitTest::Run`) |
 | `zd selenium start` | Shared Chrome for Selenium unit tests |
+| `zd adminer start` | Adminer web DB client for the shared databases |
 | `zd translate <framework>` | Config sync/rebuild + TranslationsUpdate |
 | `zd contributors <framework>` | ContributorsListUpdate |
 | `zd sql-schema <framework>` | XML2SQL for `*schema.xml` |
@@ -246,6 +247,22 @@ Per instance, set `ENABLE_SELENIUM=y` in `instances/<name>/<name>.env`, regenera
 ```bash
 zd unit dev Selenium/Agent/AgentTicketQueue.t
 ```
+
+---
+
+## Adminer
+
+Web DB client for the shared databases. One container `znuny-adminer` on `znuny-network`, default URL [http://127.0.0.1:9997/](http://127.0.0.1:9997/) (`ADMINER_PORT` changes it). The UI uses the dashboard palette (`dev/docker/adminer/adminer.css`, light and dark). Servers are the shared DB container names: `znuny-mariadb`, `znuny-mysql`, `znuny-postgresql`. Dedicated instance databases are on their own network and are not reachable.
+
+```bash
+zd adminer start
+zd adminer restart   # reloads adminer.css
+zd adminer status
+zd adminer stop
+zd adminer remove
+```
+
+Login: MariaDB / MySQL user `root` with `MARIADB_ROOT_PASSWORD` / `MYSQL_ROOT_PASSWORD` (default `root`), PostgreSQL user `postgres` with `POSTGRES_ROOT_PASSWORD`. The dashboard Services block lists Adminer (Open, Stop, Restart). Each shared database card has an **Adminer** button that opens the login with server and user prefilled.
 
 ---
 

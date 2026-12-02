@@ -1058,7 +1058,7 @@ body.theme-dark .hero .toolbar-select option {
   width: 100%;
 }
 
-/* Shared DB and Selenium — same card chrome as instances, own block underneath. */
+/* Shared DB, Selenium and Adminer — same card chrome as instances, own block underneath. */
 .services-section {
   margin: 4px 0 36px;
   padding-top: 22px;
@@ -1100,6 +1100,10 @@ body.theme-dark .hero .toolbar-select option {
   border-left-color: var(--accent-instance);
 }
 
+.service-card.service-card-adminer {
+  border-left-color: var(--orange);
+}
+
 .service-kind {
   display: block;
   margin-top: 2px;
@@ -1116,6 +1120,10 @@ body.theme-dark .hero .toolbar-select option {
 
 .service-card-selenium .service-kind {
   color: var(--accent-instance);
+}
+
+.service-card-adminer .service-kind {
+  color: var(--orange);
 }
 
 .service-actions {
@@ -1511,6 +1519,10 @@ a.cell-port-link:hover {
 
 .services-table tbody tr.service-table-row-selenium td.cell-status {
   border-left-color: var(--accent-instance);
+}
+
+.services-table tbody tr.service-table-row-adminer td.cell-status {
+  border-left-color: var(--orange);
 }
 
 .instances-table tbody tr.table-more-row td:first-child {

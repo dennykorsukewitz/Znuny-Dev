@@ -78,8 +78,12 @@ function mockCli(framework) {
     };
 }
 
+function mockAdminerUrl(name) {
+    return "http://127.0.0.1:9997/znuny-login.php?server=" + name;
+}
+
 function mockDbService(name, label, shared, running, health, dockerStatus, ports) {
-    return {
+    var service = {
         kind: "database",
         name: name,
         label: label,
@@ -90,6 +94,10 @@ function mockDbService(name, label, shared, running, health, dockerStatus, ports
         ports: ports,
         image: mockServiceImage(name),
     };
+    if (shared) {
+        service.adminer_url = mockAdminerUrl(name);
+    }
+    return service;
 }
 
 function mockServiceImage(name) {
@@ -103,6 +111,23 @@ function mockServiceImage(name) {
         return "postgres:15";
     }
     return "";
+}
+
+function mockAdminerService(running) {
+    return {
+        kind: "adminer",
+        name: "znuny-adminer",
+        label: "Adminer",
+        shared: true,
+        running: running,
+        health: running ? "healthy" : "stopped",
+        docker_status: running ? "Up 2 hours (healthy)" : "",
+        ports: running
+            ? "127.0.0.1:9997->8080/tcp, [::1]:9997->8080/tcp"
+            : "",
+        image: "adminer:latest",
+        url: "http://127.0.0.1:9997/znuny-login.php?server=znuny-mariadb",
+    };
 }
 
 function mockSeleniumService(running) {
@@ -558,6 +583,7 @@ function getZnunyDashboardStatusMock() {
         ],
         services: [
             mockSeleniumService(true),
+            mockAdminerService(true),
             mockDbService(
                 "znuny-bugfix-mariadb",
                 "MariaDB · bugfix",

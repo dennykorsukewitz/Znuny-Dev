@@ -83,6 +83,10 @@ show_usage() {
         "Shared Chrome for Selenium unit tests (default Selenium 3, hostname selenium:4444)."
     echo ""
     print_service_command \
+        "$ZD_CMD adminer [start|stop|restart|status|remove]" \
+        "Adminer web DB client for the shared databases (http://127.0.0.1:${ADMINER_PORT:-9997}/), styled like the dashboard."
+    echo ""
+    print_service_command \
         "znuny-mariadb | znuny-mysql | znuny-postgresql" \
         "Shared database containers. The first instance that uses one creates it. zd stop leaves it running. The dashboard can start, stop, and restart it."
     echo ""
@@ -170,6 +174,15 @@ show_usage_examples() {
     print_command "$ZD_CMD selenium restart" ""
     print_command "$ZD_CMD selenium status" ""
     print_command "$ZD_CMD selenium remove" ""
+    echo ""
+
+    print_subheader "Adminer:"
+    echo ""
+    print_command "$ZD_CMD adminer start" ""
+    print_command "$ZD_CMD adminer stop" ""
+    print_command "$ZD_CMD adminer restart" ""
+    print_command "$ZD_CMD adminer status" ""
+    print_command "$ZD_CMD adminer remove" ""
     echo ""
 
     print_subheader "Create Example:"

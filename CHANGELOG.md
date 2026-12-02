@@ -7,6 +7,7 @@ All notable changes to the Znuny Development Environment will be documented in t
 ### Added
 
 - Dashboard service cards and the services table show the Docker image of each database and of Selenium.
+- Adminer (`zd adminer start|stop|restart|status|remove`): web DB client on `znuny-network` (`http://127.0.0.1:9997/`, `ADMINER_PORT`) for the shared MariaDB / MySQL / PostgreSQL containers, styled like the dashboard (`dev/docker/adminer/adminer.css`). The dashboard Services block lists it with Open / Stop / Restart, and each shared database card has an Adminer button that opens the login with server and user prefilled.
 
 ### Changed
 

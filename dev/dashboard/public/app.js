@@ -2098,7 +2098,7 @@
             label = "Adminer";
             title = "Open in Adminer (logged in automatically)";
         }
-        if (!url) {
+        if (!url || !service.running) {
             return '<span class="cell-muted">—</span>';
         }
         var password = service.password || "";
@@ -2150,7 +2150,7 @@
         if (service.ports) {
             lines += detailRow("Ports", "<code>" + escapeHtml(service.ports) + "</code>");
         }
-        if (kind !== "database" || service.adminer_url) {
+        if (kind !== "database" || (service.adminer_url && service.running)) {
             lines += detailRow("Login", serviceLoginHtml(service));
         }
         lines += "</tbody></table></div>";

@@ -82,6 +82,10 @@ get_external_db_port() {
                 [ -z "$port" ] && port=$(grep -oE "'[0-9]+:5432'" "$compose_file" | head -1 | tr -d "'" | cut -d: -f1)
                 [ -z "$port" ] && port=$(grep -oE '[0-9]+:5432' "$compose_file" | head -1 | cut -d: -f1)
                 ;;
+            oracle)
+                port=$(grep -oE '"[0-9]+:1521"' "$compose_file" | head -1 | tr -d '"' | cut -d: -f1)
+                [ -z "$port" ] && port=$(grep -oE '[0-9]+:1521' "$compose_file" | head -1 | cut -d: -f1)
+                ;;
         esac
     fi
 

@@ -464,7 +464,9 @@ _print_one_service_json() {
             printf ',"url":"%s"' "$(json_escape_string "$adminer_open")"
             ;;
         znuny-mariadb|znuny-mysql|znuny-postgresql)
-            printf ',"adminer_url":"%s"' "$(json_escape_string "${adminer_login}${name}")"
+            if [ "$running" = true ]; then
+                printf ',"adminer_url":"%s"' "$(json_escape_string "${adminer_login}${name}")"
+            fi
             ;;
     esac
     printf '}'
@@ -478,8 +480,8 @@ _print_services_json() {
             [ -n "$name" ] || continue
             case "$name" in
                 znuny-selenium|znuny-adminer) ;;
-                znuny-mariadb|znuny-mysql|znuny-postgresql) db_names+=("$name") ;;
-                znuny-*-mariadb|znuny-*-mysql|znuny-*-postgresql) db_names+=("$name") ;;
+                znuny-mariadb|znuny-mysql|znuny-postgresql|znuny-oracle) db_names+=("$name") ;;
+                znuny-*-mariadb|znuny-*-mysql|znuny-*-postgresql|znuny-*-oracle) db_names+=("$name") ;;
             esac
         done <<< "$_SJC_PS_ALL_NAMES"
     fi

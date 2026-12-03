@@ -16,6 +16,14 @@ services:
     networks:
       - znuny-network
     restart: unless-stopped
+    # gvenzl image script: exit 0 only when the PDB (FREEPDB1 by default) is open READ WRITE.
+    # First start (DB creation) can take several minutes; start_period keeps failures from counting.
+    healthcheck:
+      test: ["CMD", "/opt/oracle/healthcheck.sh"]
+      interval: 10s
+      timeout: 10s
+      retries: 60
+      start_period: 120s
 
   znuny-${FRAMEWORK_SLUG}-instance:
     build:
@@ -53,7 +61,8 @@ services:
       - ENABLE_SELENIUM=${ENABLE_SELENIUM:-n}
       - ZNUNY_CONTAINER_NAME=znuny-${FRAMEWORK_SLUG}-instance
     depends_on:
-      - znuny-oracle
+      znuny-oracle:
+        condition: service_healthy
     networks:
       - znuny-network
     restart: unless-stopped

@@ -106,11 +106,12 @@ RUN set -eux; \
     mkdir -p /opt/oracle && cd /opt/oracle; \
     for pkg in basic sdk sqlplus; do \
         curl -fsSL -o "$pkg.zip" "${ORACLE_IC_BASE_URL}/${ORACLE_IC_DIR}/instantclient-${pkg}-linux.${ORA_ARCH}-${ORACLE_IC_VERSION}dbru.zip"; \
-        unzip -q "$pkg.zip"; \
+        unzip -oq "$pkg.zip"; \
         rm -f "$pkg.zip"; \
     done; \
     IC_HOME="$(ls -d /opt/oracle/instantclient_*)"; \
     ln -sfn "$IC_HOME" /opt/oracle/instantclient; \
+    ln -sf libclntshcore.so.19.1 /opt/oracle/instantclient/libclntshcore.so; \
     echo "/opt/oracle/instantclient" > /etc/ld.so.conf.d/oracle-instantclient.conf; \
     for f in /usr/lib/*/libaio.so.1t64; do ln -sf "$f" "$(dirname "$f")/libaio.so.1"; done; \
     ldconfig; \

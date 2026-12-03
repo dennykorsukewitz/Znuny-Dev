@@ -75,7 +75,7 @@ show_usage() {
     print_command "  create <framework> [options]           # Create a new framework instance"
     print_command "    --url <url>                          # Repository URL (default: from .env)"
     print_command "    --branch <branch>                    # Branch name (default: dev)"
-    print_command "    --db-type <type>                     # Database type: mariadb|mysql|postgresql (default: mariadb)"
+    print_command "    --db-type <type>                     # Database type: mariadb|mysql|postgresql|oracle (default: mariadb)"
     print_command "    --db-name <name>                     # Database name (default: framework name)"
     print_command "    --db-user <user>                     # Database user (default: framework name)"
     print_command "    --db-password <password>             # Database password (default: framework name)"
@@ -158,7 +158,7 @@ show_usage_create() {
     print_command "  create <framework> [options]           # Create a new framework instance"
     print_command "    --url <url>                          # Repository URL (default: from .env)"
     print_command "    --branch <branch>                    # Branch name (default: dev)"
-    print_command "    --db-type <type>                     # Database type: mariadb|mysql|postgresql (default: mariadb)"
+    print_command "    --db-type <type>                     # Database type: mariadb|mysql|postgresql|oracle (default: mariadb)"
     print_command "    --db-name <name>                     # Database name (default: framework name)"
     print_command "    --db-user <user>                     # Database user (default: framework name)"
     print_command "    --db-password <password>             # Database password (default: framework name)"
@@ -1445,8 +1445,9 @@ create_env_file() {
             -e "s|{{COMPOSE_FILE_FULL_PATH}}|$compose_file_full_path|g" \
             -e "s|{{COMPOSE_FILE}}|$compose_file_full_path|g" \
             -e "s|{{INSTANCE_MODE}}|$instance_mode|g" \
-            -e "s|{{SERVICE_NAME}}|znuny_${framework}_instance|g" \
-            -e "s|{{CONTAINER_NAME}}|znuny_${framework}_instance|g" \
+            -e "s|{{FRAMEWORK_SLUG}}|$(get_framework_slug "$framework")|g" \
+            -e "s|{{SERVICE_NAME}}|znuny-$(get_framework_slug "$framework")-instance|g" \
+            -e "s|{{CONTAINER_NAME}}|znuny-$(get_framework_slug "$framework")-instance|g" \
             -e "s|{{COMPOSE_CMD}}|docker-compose -p znuny -f $compose_file_full_path|g" \
             "$template_file" > "$env_file.tmp"
 
@@ -1522,11 +1523,13 @@ create_instance_variables() {
         print_list_item "1) mariadb"
         print_list_item "2) mysql"
         print_list_item "3) postgresql"
-        read_input "db_type" "Enter number or type (1-3)" "1"
+        print_list_item "4) oracle"
+        read_input "db_type" "Enter number or type (1-4)" "1"
         case "$db_type" in
             1|mariadb) db_type="mariadb" ;;
             2|mysql) db_type="mysql" ;;
-            3|postgresql) db_type="postgresql" ;;
+            3|postgresql|postgres) db_type="postgresql" ;;
+            4|oracle) db_type="oracle" ;;
             *) db_type="mariadb" ;;
         esac
     fi
@@ -1546,6 +1549,7 @@ create_instance_variables() {
         case "$db_type" in
             mysql) db_host_shared="znuny-mysql" ;;
             postgresql|postgres) db_host_shared="znuny-postgresql" ;;
+            oracle) db_host_shared="znuny-oracle" ;;
             *) db_host_shared="znuny-mariadb" ;;
         esac
     fi
@@ -1589,6 +1593,37 @@ DB_PASSWORD=$db_password
 POSTGRES_DB=$db_name
 POSTGRES_USER=$db_user
 POSTGRES_PASSWORD=$db_password"
+            ;;
+        oracle)
+            # Pilot: shared Oracle Free container only (compose-oracle.yml is shared-only)
+            if [ "$instance_mode" != "shared" ]; then
+                print_error "Oracle is supported in shared mode only (pilot). Use --instance-mode shared."
+                return 1
+            fi
+            # Constraints from dev/docker/configs/oracle/config-oracle.sh (pilot)
+            if ! printf '%s' "$db_user" | grep -Eq '^[A-Za-z][A-Za-z0-9_]{0,29}$'; then
+                print_error "Oracle --db-user '$db_user' invalid: letters, digits, _ only, max 30, start with a letter (no '-' or '.')"
+                return 1
+            fi
+            if ! printf '%s' "$db_password" | grep -Eq '^[A-Za-z0-9_]+$'; then
+                print_error "Oracle --db-password contains characters not allowed in this pilot (letters, digits, _ only)"
+                return 1
+            fi
+            db_host="${db_host_shared:-znuny-oracle}"
+            db_port="${db_port:-1521}"
+            db_root_password="${ORACLE_PASSWORD:-}"
+            if [ -z "$db_root_password" ] && [ -n "${ZNUNY_DEV_DIR:-}" ] && [ -f "$ZNUNY_DEV_DIR/.env" ]; then
+                db_root_password=$(grep -E "^ORACLE_PASSWORD=" "$ZNUNY_DEV_DIR/.env" 2>/dev/null | head -1 | cut -d'=' -f2- | tr -d '"')
+            fi
+            db_root_password="${db_root_password:-oracle_shared}"
+            db_container="znuny-oracle"
+            db_service="znuny-oracle"
+            db_volume="znuny-oracle-data"
+            db_specific_config="DB_NAME=${ORACLE_SERVICE:-FREEPDB1}
+DB_USER=$db_user
+DB_PASSWORD=$db_password
+ORACLE_SERVICE=${ORACLE_SERVICE:-FREEPDB1}
+ORACLE_ROOT_PASSWORD=$db_root_password"
             ;;
         *)
             db_host="${db_host_shared:-znuny_${framework}_mariadb}"
@@ -1752,7 +1787,7 @@ start_instance() {
             if [ "${ZNUNY_DEV_DIR:-}" = "/znuny-dev" ] || [ -f /.dockerenv ]; then
                 ready_host=host.docker.internal
             fi
-            wait_for_url "http://${ready_host}:$port" "$framework"
+            wait_for_url "http://${ready_host}:$port" "$framework" "$(get_ready_wait_attempts "$framework")"
         fi
         db_url=$(get_db_connection_url "$framework" 2>/dev/null)
         [ -n "$db_url" ] && print_status "Database URL: $db_url"
@@ -1986,13 +2021,27 @@ restart_instance() {
         if [ "${ZNUNY_DEV_DIR:-}" = "/znuny-dev" ] || [ -f /.dockerenv ]; then
             ready_host=host.docker.internal
         fi
-        wait_for_url "http://${ready_host}:$port" "$framework"
+        wait_for_url "http://${ready_host}:$port" "$framework" "$(get_ready_wait_attempts "$framework")"
         db_url=$(get_db_connection_url "$framework" 2>/dev/null)
         [ -n "$db_url" ] && print_status "Database URL: $db_url"
         print_status "Access URL: http://localhost:$port"
     else
         print_error "Failed to restart framework '$framework'"
         return 1
+    fi
+}
+
+# Number of wait_for_url attempts (2s each) after start/restart.
+# Oracle Free needs several minutes on first start (DB creation + schema import), others ~2 minutes.
+get_ready_wait_attempts() {
+    local framework="$1"
+    local instance_env_file="$INSTANCES_DIR/$framework/$framework.env"
+    local db_type=""
+    [ -f "$instance_env_file" ] && db_type=$(grep "^DB_TYPE=" "$instance_env_file" 2>/dev/null | head -1 | cut -d'=' -f2- | tr -d '"' | tr -d "'")
+    if [ "$db_type" = "oracle" ]; then
+        echo 300
+    else
+        echo 60
     fi
 }
 
@@ -2198,6 +2247,26 @@ remove_database() {
                 print_status "Database '$db_name' dropped."
             else
                 print_warning "Failed to drop database '$db_name' (or it did not exist)."
+            fi
+            ;;
+        oracle)
+            # Oracle: the instance owns a schema (DB_USER) in the shared PDB; drop that user with CASCADE
+            local ora_pass="${ORACLE_PASSWORD:-}"
+            if [ -z "$ora_pass" ] && [ -n "${ZNUNY_DEV_DIR:-}" ] && [ -f "$ZNUNY_DEV_DIR/.env" ]; then
+                ora_pass=$(grep -E "^ORACLE_PASSWORD=" "$ZNUNY_DEV_DIR/.env" 2>/dev/null | head -1 | cut -d'=' -f2- | tr -d '"')
+            fi
+            [ -z "$ora_pass" ] && ora_pass="oracle_shared"
+            local ora_service
+            ora_service=$(grep "^ORACLE_SERVICE=" "$instance_env_file" 2>/dev/null | cut -d'=' -f2- | tr -d '"' | tr -d "'")
+            ora_service="${ora_service:-FREEPDB1}"
+            local ora_user
+            ora_user=$(grep "^DB_USER=" "$instance_env_file" 2>/dev/null | cut -d'=' -f2- | tr -d '"' | tr -d "'")
+            ora_user="${ora_user:-$framework}"
+            print_status "Dropping schema '$ora_user' from shared Oracle ($ora_service)..."
+            if docker exec "$db_container" bash -c "printf 'WHENEVER SQLERROR EXIT SQL.SQLCODE\nDROP USER ${ora_user} CASCADE;\nEXIT\n' | sqlplus -S -L system/'${ora_pass}'@localhost:1521/${ora_service}" >/dev/null 2>&1; then
+                print_status "Schema '$ora_user' dropped."
+            else
+                print_warning "Failed to drop schema '$ora_user' (or it did not exist)."
             fi
             ;;
         *)

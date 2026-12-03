@@ -330,9 +330,14 @@ _service_label() {
             printf 'PostgreSQL'
             return 0
             ;;
+        znuny-oracle)
+            printf 'Oracle'
+            return 0
+            ;;
         *-mariadb) engine="MariaDB" ;;
         *-mysql) engine="MySQL" ;;
         *-postgresql) engine="PostgreSQL" ;;
+        *-oracle) engine="Oracle" ;;
         *)
             printf '%s' "$name"
             return 0
@@ -342,6 +347,7 @@ _service_label() {
     slug="${slug%-mariadb}"
     slug="${slug%-mysql}"
     slug="${slug%-postgresql}"
+    slug="${slug%-oracle}"
     printf '%s · %s' "$engine" "$slug"
 }
 
@@ -370,6 +376,7 @@ _service_image() {
         *mariadb) printf 'mariadb:10.11' ;;
         *mysql) printf 'mysql:8.0' ;;
         *postgresql) printf 'postgres:15' ;;
+        *oracle) printf 'gvenzl/oracle-free:23-slim' ;;
         *) printf '' ;;
     esac
 }
@@ -383,7 +390,7 @@ _print_one_service_json() {
         znuny-adminer) kind="adminer" ;;
     esac
     case "$name" in
-        znuny-mariadb|znuny-mysql|znuny-postgresql|znuny-selenium|znuny-adminer) shared=true ;;
+        znuny-mariadb|znuny-mysql|znuny-postgresql|znuny-oracle|znuny-selenium|znuny-adminer) shared=true ;;
     esac
 
     local running=false

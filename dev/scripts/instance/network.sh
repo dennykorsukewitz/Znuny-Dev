@@ -57,6 +57,9 @@ get_external_db_port() {
         postgresql|postgres)
             internal_port=5432
             ;;
+        oracle)
+            internal_port=1521
+            ;;
         *)
             echo ""
             return 0
@@ -119,6 +122,9 @@ get_db_connection_url() {
             ;;
         postgresql|postgres)
             scheme="postgres"
+            ;;
+        oracle)
+            scheme="oracle"
             ;;
         *)
             echo ""
@@ -199,6 +205,9 @@ get_database_container_name() {
                 ;;
             postgresql|postgres)
                 db_container_name="znuny-postgresql"
+                ;;
+            oracle)
+                db_container_name="znuny-oracle"
                 ;;
         esac
     else

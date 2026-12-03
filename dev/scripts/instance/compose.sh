@@ -185,6 +185,10 @@ create_instance_compose() {
         postgresql)
             template_file="$templates_dir/compose-postgresql.yml"
             ;;
+        oracle)
+            # Oracle pilot: shared container only (no dedicated template)
+            template_file="$COMPOSE_TEMPLATES_BASE/shared/compose-oracle.yml"
+            ;;
         *)
             print_error "Unsupported database type: $db_type"
             return 1

@@ -42,8 +42,7 @@ services:
       - DB_HOST=${DB_HOST:-znuny-oracle}
       - DB_PORT=${DB_PORT:-1521}
       - DB_NAME=${ORACLE_SERVICE:-FREEPDB1}
-      - DB_USER=${DB_USER:-${FRAMEWORK_NAME}}
-      - DB_PASSWORD=${DB_PASSWORD:-${FRAMEWORK_NAME}}
+      # DB_USER / DB_PASSWORD come from env_file (validated Oracle schema name, no "-"); no default here
       - ORACLE_SERVICE=${ORACLE_SERVICE:-FREEPDB1}
       - ORACLE_ROOT_PASSWORD=${ORACLE_ROOT_PASSWORD:-${ORACLE_PASSWORD:-oracle_shared}}
       - ZNUNY_PORT=${FRAMEWORK_PORT}

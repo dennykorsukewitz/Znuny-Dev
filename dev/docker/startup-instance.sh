@@ -32,7 +32,7 @@ detect_framework() {
 # Function to wait for database
 wait_for_database() {
     # Check if any database is detected
-    if [ "$MYSQL" -ne 1 ] && [ "$POSTGRESQL" -ne 1 ]; then
+    if [ "$MYSQL" -ne 1 ] && [ "$POSTGRESQL" -ne 1 ] && [ "$ORACLE" -ne 1 ]; then
         log "No database detected, skipping database wait..."
         return 0
     fi
@@ -43,7 +43,20 @@ wait_for_database() {
     local max_attempts=30
     local attempt=1
 
+    # Oracle Free needs minutes on first start; wait up to ~5 minutes
+    if [ "$db_type" = "oracle" ]; then
+        max_attempts=150
+    fi
+
     log "Waiting for $db_type database at $db_host:$db_port..."
+
+    # For Oracle: admin account of the shared container (schema owner does not exist yet)
+    local oracle_user="$DB_USER"
+    local oracle_pass="$DB_PASSWORD"
+    if [ "$db_type" = "oracle" ]; then
+        oracle_user="system"
+        oracle_pass="${ORACLE_ROOT_PASSWORD:-${ORACLE_PASSWORD:-oracle_shared}}"
+    fi
 
     # For shared MySQL/MariaDB: try root first (app user is created by config-mysql.sh)
     local mysql_user="$DB_USER"
@@ -79,6 +92,14 @@ wait_for_database() {
                     return 0
                 fi
                 ;;
+            oracle)
+                if printf 'SET HEADING OFF FEEDBACK OFF\nSELECT 1 FROM dual;\nEXIT\n' \
+                    | sqlplus -S -L "${oracle_user}/${oracle_pass}@//${db_host}:${db_port}/${ORACLE_SERVICE:-FREEPDB1}" 2>/dev/null \
+                    | grep -Eq '^[[:space:]]*1[[:space:]]*$'; then
+                    log "Oracle database is ready!"
+                    return 0
+                fi
+                ;;
         esac
 
         log "Database not ready yet (attempt $attempt/$max_attempts)..."
@@ -94,10 +115,12 @@ wait_for_database() {
 detect_database() {
     MYSQL=0
     POSTGRESQL=0
+    ORACLE=0
 
     # Check /etc/hosts for database containers
     grep -q mysql /etc/hosts && MYSQL=1
     grep -q postgresql /etc/hosts && POSTGRESQL=1
+    grep -q oracle /etc/hosts && ORACLE=1
 
     # Also check environment variables
     case "$DB_TYPE" in
@@ -107,15 +130,18 @@ detect_database() {
         postgresql|postgres)
             POSTGRESQL=1
             ;;
+        oracle)
+            ORACLE=1
+            ;;
     esac
 
-    log "Database detection: MySQL=$MYSQL, PostgreSQL=$POSTGRESQL"
+    log "Database detection: MySQL=$MYSQL, PostgreSQL=$POSTGRESQL, Oracle=$ORACLE"
 }
 
 # Function to configure database
 configure_database() {
     # Check if any database is detected
-    if [ "$MYSQL" -ne 1 ] && [ "$POSTGRESQL" -ne 1 ]; then
+    if [ "$MYSQL" -ne 1 ] && [ "$POSTGRESQL" -ne 1 ] && [ "$ORACLE" -ne 1 ]; then
         log "No database detected, skipping database configuration..."
         return 0
     fi
@@ -129,6 +155,8 @@ configure_database() {
     export DB_USER="${DB_USER:-root}"
     export DB_PASSWORD="${DB_PASSWORD:-znuny}"
     export POSTGRES_ROOT_PASSWORD="${POSTGRES_ROOT_PASSWORD:-postgres_shared}"
+    export ORACLE_SERVICE="${ORACLE_SERVICE:-FREEPDB1}"
+    export ORACLE_ROOT_PASSWORD="${ORACLE_ROOT_PASSWORD:-${ORACLE_PASSWORD:-oracle_shared}}"
 
     if [ "$MYSQL" -eq 1 ]; then
         log "Configuring MySQL database with UTF8MB4 support..."
@@ -136,6 +164,9 @@ configure_database() {
     elif [ "$POSTGRESQL" -eq 1 ]; then
         log "Configuring PostgreSQL database..."
         /etc/znuny/configs/postgresql/config-postgresql.sh
+    elif [ "$ORACLE" -eq 1 ]; then
+        log "Configuring Oracle database (pilot)..."
+        /etc/znuny/configs/oracle/config-oracle.sh
     else
         log "No database configuration found, skipping..."
     fi
@@ -157,9 +188,12 @@ update_config_database() {
     # Update database password
     sed -i "s/\$Self->{DatabasePw} = '[^']*';/\$Self->{DatabasePw} = '$DB_PASSWORD';/g" "$FRAMEWORK_DIR/Kernel/Config.pm"
 
-    # Update database DSN (MySQL or PostgreSQL based on DB_TYPE)
+    # Update database DSN (MySQL, PostgreSQL or Oracle based on DB_TYPE)
     if [ "$DB_TYPE" = "postgresql" ] || [ "$DB_TYPE" = "postgres" ]; then
         sed -i "s/\$Self->{DatabaseDSN} = \"[^\"]*\";/\$Self->{DatabaseDSN} = \"DBI:Pg:dbname=\$Self->{Database};host=\$Self->{DatabaseHost};\";/g" "$FRAMEWORK_DIR/Kernel/Config.pm"
+    elif [ "$DB_TYPE" = "oracle" ]; then
+        # Easy Connect to the pluggable database service (DSN must start with DBI:Oracle for Znuny)
+        sed -i "s|\$Self->{DatabaseDSN} = \"[^\"]*\";|\$Self->{DatabaseDSN} = \"DBI:Oracle://\$Self->{DatabaseHost}:${DB_PORT:-1521}/${ORACLE_SERVICE:-FREEPDB1}\";|g" "$FRAMEWORK_DIR/Kernel/Config.pm"
     else
         sed -i "s/\$Self->{DatabaseDSN} = \"[^\"]*\";/\$Self->{DatabaseDSN} = \"DBI:mysql:database=\$Self->{Database};host=\$Self->{DatabaseHost};\";/g" "$FRAMEWORK_DIR/Kernel/Config.pm"
     fi
@@ -879,6 +913,9 @@ main() {
                 ;;
             postgresql|postgres)
                 DB_PORT="5432"
+                ;;
+            oracle)
+                DB_PORT="1521"
                 ;;
             *)
                 DB_PORT="3306"

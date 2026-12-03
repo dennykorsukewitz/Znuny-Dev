@@ -34,7 +34,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     nano \
     mysql-client \
     postgresql-client \
-    libmysqlclient-dev \
+    libmariadb-dev \
     libpq-dev \
     libssl-dev \
     libxml2-dev \
@@ -90,6 +90,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Install additional CPAN modules (incl. ZnunyCodePolicy deps; before purge of build-essential)
 RUN cpanm --notest --force Jq Data::UUID Ref::Util && \
+    cpanm --notest DBD::MariaDB && \
     cpanm --notest Algorithm::Diff Code::TidyAll Perl::Critic Perl::Tidy Pod::POM XML::Parser && \
     apt-get purge -y uuid-dev build-essential && \
     apt-get autoremove -y && \

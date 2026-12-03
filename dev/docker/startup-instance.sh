@@ -195,7 +195,12 @@ update_config_database() {
         # Easy Connect to the pluggable database service (DSN must start with DBI:Oracle for Znuny)
         sed -i "s|\$Self->{DatabaseDSN} = \"[^\"]*\";|\$Self->{DatabaseDSN} = \"DBI:Oracle://\$Self->{DatabaseHost}:${DB_PORT:-1521}/${ORACLE_SERVICE:-FREEPDB1}\";|g" "$FRAMEWORK_DIR/Kernel/Config.pm"
     else
-        sed -i "s/\$Self->{DatabaseDSN} = \"[^\"]*\";/\$Self->{DatabaseDSN} = \"DBI:mysql:database=\$Self->{Database};host=\$Self->{DatabaseHost};\";/g" "$FRAMEWORK_DIR/Kernel/Config.pm"
+        # MariaDB: use DBD::MariaDB only if the framework ships the mariadb DB backend (older frameworks only know DBI:mysql).
+        local dsn_driver="mysql"
+        if [ "$DB_TYPE" = "mariadb" ] && [ -f "$FRAMEWORK_DIR/Kernel/System/DB/mariadb.pm" ]; then
+            dsn_driver="MariaDB"
+        fi
+        sed -i "s/\$Self->{DatabaseDSN} = \"[^\"]*\";/\$Self->{DatabaseDSN} = \"DBI:${dsn_driver}:database=\$Self->{Database};host=\$Self->{DatabaseHost};\";/g" "$FRAMEWORK_DIR/Kernel/Config.pm"
     fi
 
     log "Database configuration updated successfully"

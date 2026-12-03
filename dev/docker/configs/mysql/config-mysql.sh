@@ -132,7 +132,12 @@ fi
 # Update Config.pm with MySQL DSN
 log "Updating Config.pm with MySQL DSN..."
 if [ -f "$FRAMEWORK_DIR/Kernel/Config.pm" ]; then
-    sed -i "s~DBDSN~DBI:mysql:database=\$Self->{Database};host=\$Self->{DatabaseHost};~g" "$FRAMEWORK_DIR/Kernel/Config.pm"
+    # MariaDB: use DBD::MariaDB only if the framework ships the mariadb DB backend.
+    DSN_DRIVER="mysql"
+    if [ "${DB_TYPE:-}" = "mariadb" ] && [ -f "$FRAMEWORK_DIR/Kernel/System/DB/mariadb.pm" ]; then
+        DSN_DRIVER="MariaDB"
+    fi
+    sed -i "s~DBDSN~DBI:${DSN_DRIVER}:database=\$Self->{Database};host=\$Self->{DatabaseHost};~g" "$FRAMEWORK_DIR/Kernel/Config.pm"
     log "Config.pm updated successfully"
 else
     log "WARNING: Config.pm not found, skipping DSN update"

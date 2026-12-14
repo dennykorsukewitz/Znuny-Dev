@@ -137,7 +137,7 @@ const ZD_REGISTRY = {
 
 /** Shared DB containers and per-instance DB containers, plus Selenium and Adminer. */
 const SERVICE_NAME_RE =
-    /^znuny-(mariadb|mysql|postgresql|selenium|adminer)$|^znuny-[a-z0-9][a-z0-9._-]{0,80}-(mariadb|mysql|postgresql)$/;
+    /^znuny-(mariadb|mysql|postgresql|oracle|selenium|adminer)$|^znuny-[a-z0-9][a-z0-9._-]{0,80}-(mariadb|mysql|postgresql|oracle)$/;
 
 function jsonError(res, status, error, detail) {
     const payload = { error };

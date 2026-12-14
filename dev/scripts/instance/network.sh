@@ -57,6 +57,9 @@ get_external_db_port() {
         postgresql|postgres)
             internal_port=5432
             ;;
+        oracle)
+            internal_port=1521
+            ;;
         *)
             echo ""
             return 0
@@ -78,6 +81,10 @@ get_external_db_port() {
                 port=$(grep -oE '"[0-9]+:5432"' "$compose_file" | head -1 | tr -d '"' | cut -d: -f1)
                 [ -z "$port" ] && port=$(grep -oE "'[0-9]+:5432'" "$compose_file" | head -1 | tr -d "'" | cut -d: -f1)
                 [ -z "$port" ] && port=$(grep -oE '[0-9]+:5432' "$compose_file" | head -1 | cut -d: -f1)
+                ;;
+            oracle)
+                port=$(grep -oE '"[0-9]+:1521"' "$compose_file" | head -1 | tr -d '"' | cut -d: -f1)
+                [ -z "$port" ] && port=$(grep -oE '[0-9]+:1521' "$compose_file" | head -1 | cut -d: -f1)
                 ;;
         esac
     fi
@@ -119,6 +126,9 @@ get_db_connection_url() {
             ;;
         postgresql|postgres)
             scheme="postgres"
+            ;;
+        oracle)
+            scheme="oracle"
             ;;
         *)
             echo ""
@@ -199,6 +209,9 @@ get_database_container_name() {
                 ;;
             postgresql|postgres)
                 db_container_name="znuny-postgresql"
+                ;;
+            oracle)
+                db_container_name="znuny-oracle"
                 ;;
         esac
     else

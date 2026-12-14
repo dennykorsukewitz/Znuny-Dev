@@ -21,7 +21,7 @@ A comprehensive Docker-based development environment for Znuny that enables work
 
 - **Multi-Instance Support**: Run multiple Znuny framework instances in parallel
 - **Dynamic Framework Creation**: Automatically create new framework instances
-- **Multi-Database Support**: MySQL, PostgreSQL, MariaDB per instance (choose one per instance)
+- **Multi-Database Support**: MySQL, PostgreSQL, MariaDB per instance (choose one per instance); Oracle (pilot, shared mode only: `gvenzl/oracle-free`, schema per instance)
 - **Automatic Port Assignment**: Dynamic port allocation (default: 10000, 10001, 10002, etc.; configurable via `BASE_PORT`)
 - **Individual Configuration**: Each instance has its own environment file
 - **Dynamic Docker Compose**: Automatic generation of docker-compose.yml

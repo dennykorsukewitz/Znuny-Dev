@@ -252,7 +252,7 @@ zd unit dev Selenium/Agent/AgentTicketQueue.t
 
 ## Adminer
 
-Web DB client for the shared databases. One container `znuny-adminer` on `znuny-network`, default URL [http://127.0.0.1:9997/](http://127.0.0.1:9997/) (`ADMINER_PORT` changes it). The UI uses the dashboard palette (`dev/docker/adminer/adminer.css`, light and dark). Servers are the shared DB container names: `znuny-mariadb`, `znuny-mysql`, `znuny-postgresql`. Dedicated instance databases are on their own network and are not reachable.
+Web DB client for the shared databases. One container `znuny-adminer` on `znuny-network`, default URL [http://127.0.0.1:9997/](http://127.0.0.1:9997/) (`ADMINER_PORT` changes it). The UI uses the dashboard palette (`dev/docker/adminer/adminer.css`, light and dark). Servers are the shared DB container names: `znuny-mariadb`, `znuny-mysql`, `znuny-postgresql`. The Oracle container `znuny-oracle` is not listed, because the Adminer image has no Oracle driver (OCI8). Dedicated instance databases are on their own network and are not reachable.
 
 ```bash
 zd adminer start

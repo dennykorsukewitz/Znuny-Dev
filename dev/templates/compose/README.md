@@ -6,7 +6,7 @@ Names are derived from the **framework name** (e.g. `dev`, `prod`, `rel-7_3`) an
 
 ## Instance mode: **shared** (default)
 
-**One** shared DB container per type (`znuny-mariadb`, `znuny-mysql`, `znuny-postgresql`) for all instances. **One** app container per instance; the DB container is defined in the same compose and created on first start.
+**One** shared DB container per type (`znuny-mariadb`, `znuny-mysql`, `znuny-postgresql`, `znuny-oracle`) for all instances. **One** app container per instance; the DB container is defined in the same compose and created on first start.
 
 | Framework name | Container name           |
 |----------------|--------------------------|
@@ -22,7 +22,9 @@ znuny-dev-instance
 znuny-prod-instance
 ```
 
-→ Both use the same shared DB container (`znuny-mariadb`, `znuny-mysql`, or `znuny-postgresql` depending on DB type).
+→ Both use the same shared DB container (`znuny-mariadb`, `znuny-mysql`, `znuny-postgresql`, or `znuny-oracle` depending on DB type).
+
+**Oracle (pilot):** only in shared mode. There is no `dedicated/compose-oracle.yml` yet. Each instance gets its own schema (`DB_USER`) inside the pluggable database `ORACLE_SERVICE` (default `FREEPDB1`). `DB_USER` must be letters, digits, `_` (max 30 chars, no `-`).
 
 ---
 

@@ -14,7 +14,13 @@
         default_ide_label: null,
         available_ides: [],
         opener_available: true,
+        docker_available: true,
+        docker_status: null,
+        opener_status: null,
+        opener_port: 9998,
     };
+    var serviceDialogKind = null;
+    var serviceDialogReturnId = null;
 
     /**
      * All UI tooltips (title attributes and brief messages). Dynamic values use {placeholders}.
@@ -41,7 +47,7 @@
             tableSortBy: "Sort by {column}",
             tableSortToggle: "Toggle sort direction ({column})",
             statusLegend:
-                "Open status legend — instance and database container colors and Docker health labels",
+                "Open legend — instance and database container colors and Docker health labels",
             about: "About Znuny-Dev — what it is, repository and support links",
         },
         copy: {
@@ -141,8 +147,8 @@
             },
         },
         legend: {
-            dialogTitle: "Status legend",
-            close: "Close status legend dialog",
+            dialogTitle: "Legend",
+            close: "Close legend",
             dotHeading: "Summary dot",
             pillHeading: "Docker health pill",
             colIndicator: "Indicator",
@@ -239,12 +245,12 @@
             TOOLTIPS.ui.statusLegend
         );
         setElementTooltip(
-            document.querySelector("#status-legend-dialog [data-legend-close='1'].btn"),
+            document.querySelector("#status-legend-dialog .app-dialog-x"),
             TOOLTIPS.legend.close
         );
         setElementTooltip(document.getElementById("btn-about"), TOOLTIPS.ui.about);
         setElementTooltip(
-            document.querySelector("#about-dialog [data-about-close='1'].btn"),
+            document.querySelector("#about-dialog .app-dialog-x"),
             TOOLTIPS.about.close
         );
     }
@@ -254,6 +260,7 @@
             "confirm-dialog",
             "about-dialog",
             "status-legend-dialog",
+            "service-dialog",
             "packages-dialog",
         ];
         var i;
@@ -279,7 +286,7 @@
         }
         dlg.hidden = false;
         document.body.classList.add("app-dialog-open");
-        var closeBtn = dlg.querySelector("[data-about-close='1'].btn");
+        var closeBtn = dlg.querySelector(".app-dialog-x");
         if (closeBtn) {
             closeBtn.focus();
         }
@@ -326,6 +333,8 @@
         var stored = getStoredTheme();
         document.getElementById("settings-theme").value =
             stored === "light" || stored === "dark" ? stored : "";
+        document.getElementById("settings-lang").value =
+            (window.ZnunyDashboardI18n && window.ZnunyDashboardI18n.language) || "en";
 
         var ides = dashboardConfig.available_ides || [];
         var select = document.getElementById("settings-ide");
@@ -343,17 +352,14 @@
         var chosen = getStoredIde();
         select.value = chosen ? chosen.id : "";
         select.disabled = !ides.length;
-
-        document.getElementById("settings-opener").textContent =
-            dashboardConfig.opener_available
-                ? "Host opener is running"
-                : "Host opener is down. Run zd dashboard restart";
     }
 
     function syncPageView() {
         var onSettings = window.location.hash === "#settings";
         document.getElementById("dashboard-main").hidden = onSettings;
-        document.getElementById("instances-toolbar").hidden = onSettings;
+        var toolbar = document.getElementById("instances-toolbar");
+        toolbar.classList.toggle("is-settings", onSettings);
+        toolbar.querySelector(".sort-group").hidden = onSettings;
         document.getElementById("settings-view").hidden = !onSettings;
         var menuItem = document.getElementById("btn-settings");
         if (onSettings) {
@@ -379,6 +385,14 @@
         syncPageView();
     }
 
+    function showSavedFeedback() {
+        var id = beginOperation("Saving…");
+        window.setTimeout(function () {
+            endOperation(id);
+            showBriefMessage("Saved", { durationMs: 1800 });
+        }, 260);
+    }
+
     function onSettingsThemeChange() {
         var mode = document.getElementById("settings-theme").value;
         try {
@@ -390,6 +404,7 @@
         } catch (e) {}
         applyTheme(mode);
         syncThemeSwitch();
+        showSavedFeedback();
     }
 
     function onSettingsIdeChange() {
@@ -397,6 +412,7 @@
         if (lastData) {
             renderView();
         }
+        showSavedFeedback();
     }
 
     function openStatusLegendDialog() {
@@ -406,7 +422,7 @@
         }
         dlg.hidden = false;
         document.body.classList.add("app-dialog-open");
-        var closeBtn = dlg.querySelector("[data-legend-close='1'].btn");
+        var closeBtn = dlg.querySelector(".app-dialog-x");
         if (closeBtn) {
             closeBtn.focus();
         }
@@ -1008,18 +1024,49 @@
         return asc ? d : -d;
     }
 
-    function formatCreated(inst) {
+    function createdDateObj(inst) {
         var st = inst.started_at;
         if (st && !isDockerZeroStartedAt(st)) {
             var d = new Date(String(st).trim());
             if (!isNaN(d.getTime())) {
-                return escapeHtml(d.toLocaleString());
+                return d;
             }
+        }
+        if (inst.created_at) {
+            var dc = new Date(String(inst.created_at).trim());
+            if (!isNaN(dc.getTime())) {
+                return dc;
+            }
+        }
+        return null;
+    }
+
+    function formatCreated(inst) {
+        var d = createdDateObj(inst);
+        if (d) {
+            return escapeHtml(d.toLocaleString());
         }
         if (inst.created_at) {
             return formatStartedAt(inst.created_at);
         }
-        return formatStartedAt(st || "");
+        return formatStartedAt(inst.started_at || "");
+    }
+
+    function formatCreatedShort(inst) {
+        var d = createdDateObj(inst);
+        if (!d) {
+            return formatCreated(inst);
+        }
+        var day = String(d.getDate()).padStart(2, "0");
+        var month = String(d.getMonth() + 1).padStart(2, "0");
+        var dateText = day + "." + month + "." + d.getFullYear();
+        return (
+            '<span class="cell-created" title="' +
+            escapeHtml(d.toLocaleString()) +
+            '">' +
+            escapeHtml(dateText) +
+            "</span>"
+        );
     }
 
     function formatStartedAt(s) {
@@ -1364,6 +1411,13 @@
             options.html;
         ok.textContent = options.action;
         ok.title = options.tip;
+        var iconName = options.icon || "trash";
+        dlg.querySelectorAll(".confirm-icon svg").forEach(function (node) {
+            node.toggleAttribute(
+                "hidden",
+                !node.classList.contains("confirm-icon-" + iconName)
+            );
+        });
         dlg.hidden = false;
         document.body.classList.add("app-dialog-open");
         dlg.querySelector("button.btn[data-confirm='0']").focus();
@@ -2120,7 +2174,7 @@
             lines += '<span class="cell-muted">—</span>';
         }
         lines += "</td>";
-        lines += "<td>" + formatCreated(inst) + "</td>";
+        lines += "<td>" + formatCreatedShort(inst) + "</td>";
         lines += "<td>" + portStackHtml(row) + "</td>";
         lines += '<td class="cell-login">' + renderLoginLinksHtml(row) + "</td>";
         lines +=
@@ -2300,7 +2354,10 @@
                 escapeHtml(title) +
                 "</h3>";
         }
-        html += '<div class="services-grid">';
+        html +=
+            '<div class="services-grid ' +
+            instancesGridColsClass(services.length) +
+            '">';
         var i;
         for (i = 0; i < services.length; i++) {
             html += renderServiceCard(services[i]);
@@ -2900,8 +2957,240 @@
                 if (typeof cfg.opener_available === "boolean") {
                     dashboardConfig.opener_available = cfg.opener_available;
                 }
+                if (typeof cfg.docker_available === "boolean") {
+                    dashboardConfig.docker_available = cfg.docker_available;
+                }
+                if (cfg.docker_status && typeof cfg.docker_status === "object") {
+                    dashboardConfig.docker_status = cfg.docker_status;
+                }
+                if (cfg.opener_status && typeof cfg.opener_status === "object") {
+                    dashboardConfig.opener_status = cfg.opener_status;
+                }
+                if (typeof cfg.opener_port === "number") {
+                    dashboardConfig.opener_port = cfg.opener_port;
+                }
+                renderHeaderStatus();
+                renderServiceDialog();
             })
-            .catch(function () {});
+            .catch(function () {
+                dashboardConfig.docker_available = false;
+                dashboardConfig.opener_available = false;
+                dashboardConfig.docker_status = null;
+                dashboardConfig.opener_status = null;
+                renderHeaderStatus();
+                renderServiceDialog();
+            });
+    }
+
+    function renderHeaderStatus() {
+        var dotDocker = document.getElementById("dot-docker");
+        var connDocker = document.getElementById("conn-docker");
+        if (dotDocker) {
+            dotDocker.classList.toggle("ok", Boolean(dashboardConfig.docker_available));
+            dotDocker.classList.toggle("bad", !dashboardConfig.docker_available);
+        }
+        if (connDocker) {
+            connDocker.title = dashboardConfig.docker_available
+                ? "Docker is running — click for details"
+                : "Docker is not running — click for details";
+        }
+        var dotOpener = document.getElementById("dot-opener");
+        var connOpener = document.getElementById("conn-opener");
+        if (dotOpener) {
+            dotOpener.classList.toggle("ok", Boolean(dashboardConfig.opener_available));
+            dotOpener.classList.toggle("bad", !dashboardConfig.opener_available);
+        }
+        if (connOpener) {
+            connOpener.title = dashboardConfig.opener_available
+                ? "Host opener is running — click for details"
+                : "Host opener is down. Run zd dashboard restart — click for details";
+        }
+    }
+
+    function serviceDetailRowsHtml(rows) {
+        var html = '<dl class="service-details">';
+        var i;
+        for (i = 0; i < rows.length; i++) {
+            if (rows[i][1] === null || rows[i][1] === undefined || rows[i][1] === "") {
+                continue;
+            }
+            html +=
+                "<dt>" +
+                escapeHtml(rows[i][0]) +
+                "</dt><dd>" +
+                escapeHtml(String(rows[i][1])) +
+                "</dd>";
+        }
+        return html + "</dl>";
+    }
+
+    function formatServiceUptime(totalSeconds) {
+        var s = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+        if (s < 60) {
+            return s + "s";
+        }
+        var m = Math.floor(s / 60);
+        if (m < 60) {
+            return m + "m " + (s % 60) + "s";
+        }
+        return Math.floor(m / 60) + "h " + (m % 60) + "m";
+    }
+
+    function formatServiceWhen(iso) {
+        var d = new Date(iso);
+        return isNaN(d.getTime()) ? String(iso) : d.toLocaleString();
+    }
+
+    function dockerDetailRows() {
+        var d = dashboardConfig.docker_status || {};
+        var rows = [
+            [
+                "Status",
+                dashboardConfig.docker_available
+                    ? "Docker is running"
+                    : "Docker is not running",
+            ],
+        ];
+        if (d.server_version) rows.push(["Server version", d.server_version]);
+        if (d.client_version) rows.push(["Client version", d.client_version]);
+        if (d.operating_system) rows.push(["Operating system", d.operating_system]);
+        if (d.architecture) rows.push(["Architecture", d.architecture]);
+        if (d.containers_running !== null && d.containers_running !== undefined) {
+            rows.push([
+                "Containers running",
+                d.containers_total !== null && d.containers_total !== undefined
+                    ? d.containers_running + " / " + d.containers_total
+                    : String(d.containers_running),
+            ]);
+        }
+        if (d.images !== null && d.images !== undefined) {
+            rows.push(["Images", String(d.images)]);
+        }
+        return rows;
+    }
+
+    function openerDetailRows() {
+        var s = dashboardConfig.opener_status || {};
+        var port = s.port || dashboardConfig.opener_port || 9998;
+        var rows = [
+            [
+                "Status",
+                dashboardConfig.opener_available
+                    ? "Host opener is running"
+                    : "Host opener is down. Run zd dashboard restart",
+            ],
+            ["Address", "127.0.0.1:" + port],
+        ];
+        if (s.pid) rows.push(["Process ID", String(s.pid)]);
+        if (s.node) rows.push(["Node.js", s.node]);
+        if (s.platform) rows.push(["Platform", s.platform]);
+        if (s.started_at) rows.push(["Started", formatServiceWhen(s.started_at)]);
+        if (typeof s.uptime_s === "number") {
+            rows.push(["Uptime", formatServiceUptime(s.uptime_s)]);
+        }
+        rows.push([
+            "Supervised",
+            s.supervised === true ? "Yes" : s.supervised === false ? "No" : "Unknown",
+        ]);
+        if (s.znuny_dev_dir) rows.push(["Workspace", s.znuny_dev_dir]);
+        rows.push([
+            "Default editor",
+            dashboardConfig.default_ide_label ||
+                dashboardConfig.default_ide ||
+                "No editor found",
+        ]);
+        var ides = dashboardConfig.available_ides || [];
+        if (ides.length) {
+            rows.push([
+                "Editors found",
+                ides
+                    .map(function (ide) {
+                        return ide.label || ide.id;
+                    })
+                    .join(", "),
+            ]);
+        }
+        return rows;
+    }
+
+    function setServiceHint(text) {
+        var hint = document.getElementById("service-dialog-hint");
+        if (hint) {
+            hint.textContent = text || "";
+        }
+    }
+
+    function renderServiceDialog() {
+        var dlg = document.getElementById("service-dialog");
+        if (!dlg || dlg.hidden || !serviceDialogKind) {
+            return;
+        }
+        var isDocker = serviceDialogKind === "docker";
+        var available = isDocker
+            ? dashboardConfig.docker_available
+            : dashboardConfig.opener_available;
+        document.getElementById("service-dialog-title").textContent = isDocker
+            ? "Docker"
+            : "Host opener";
+        var dot = document.getElementById("service-dialog-dot");
+        dot.classList.toggle("ok", Boolean(available));
+        dot.classList.toggle("bad", !available);
+        document.getElementById("service-dialog-status-text").textContent = isDocker
+            ? available
+                ? "Docker is running"
+                : "Docker is not running"
+            : available
+              ? "Host opener is running"
+              : "Host opener is down. Run zd dashboard restart";
+        document.getElementById("service-dialog-details").innerHTML =
+            serviceDetailRowsHtml(isDocker ? dockerDetailRows() : openerDetailRows());
+        document.getElementById("service-dialog-restart-dashboard").hidden =
+            isDocker || Boolean(dashboardConfig.opener_available);
+    }
+
+    function openServiceDialog(kind) {
+        var dlg = document.getElementById("service-dialog");
+        if (!dlg) {
+            return;
+        }
+        serviceDialogKind = kind;
+        serviceDialogReturnId = kind === "docker" ? "conn-docker" : "conn-opener";
+        dlg.hidden = false;
+        document.body.classList.add("app-dialog-open");
+        if (kind === "docker") {
+            setServiceHint(
+                dashboardConfig.docker_available
+                    ? ""
+                    : "Start Docker Desktop on the host, then click Refresh."
+            );
+        } else {
+            setServiceHint(
+                dashboardConfig.opener_available
+                    ? "Opens folders and editors on this host. Restart picks up opener changes without restarting the dashboard."
+                    : "Run zd dashboard restart — the supervisor then respawns the opener."
+            );
+        }
+        renderServiceDialog();
+        var closeBtn = dlg.querySelector(".app-dialog-x");
+        if (closeBtn) {
+            closeBtn.focus();
+        }
+        loadDashboardConfig();
+    }
+
+    function closeServiceDialog() {
+        var dlg = document.getElementById("service-dialog");
+        if (!dlg || dlg.hidden) {
+            return;
+        }
+        dlg.hidden = true;
+        syncAppDialogBodyClass();
+        var btn = serviceDialogReturnId
+            ? document.getElementById(serviceDialogReturnId)
+            : null;
+        if (btn) {
+            btn.focus();
+        }
     }
 
     /** Agent/customer login URL with User and Password query params (Action=Login). */
@@ -4029,6 +4318,7 @@
             html: "The dashboard restarts and the page reloads. Instances keep running.",
             action: "Restart dashboard",
             tip: TOOLTIPS.ui.restartDashboard,
+            icon: "restart",
         }).then(function (ok) {
             if (ok) {
                 restartDashboard();
@@ -4229,6 +4519,7 @@
                 sortDir: document.getElementById("sort-dir").value,
             });
             setStored(storageView, "cards");
+            closeSettingsView();
             persistSortAndRender();
         });
         document.getElementById("view-table").addEventListener("click", function () {
@@ -4238,13 +4529,34 @@
                 sortDir: document.getElementById("sort-dir").value,
             });
             setStored(storageView, "table");
+            closeSettingsView();
             persistSortAndRender();
         });
         document.getElementById("sort-key").addEventListener("change", persistAndRender);
         document.getElementById("sort-dir").addEventListener("change", persistAndRender);
     }
 
-    document.getElementById("btn-refresh").addEventListener("click", loadStatus);
+    document.getElementById("btn-refresh").addEventListener("click", function () {
+        loadDashboardConfig();
+        loadStatus();
+    });
+    document.getElementById("conn-docker").addEventListener("click", function () {
+        openServiceDialog("docker");
+    });
+    document.getElementById("conn-opener").addEventListener("click", function () {
+        openServiceDialog("opener");
+    });
+    document.getElementById("service-dialog").addEventListener("click", function (e) {
+        if (e.target.closest("[data-service-close='1']")) {
+            closeServiceDialog();
+        }
+    });
+    document
+        .getElementById("service-dialog-restart-dashboard")
+        .addEventListener("click", function () {
+            closeServiceDialog();
+            confirmDashboardRestart();
+        });
     document
         .getElementById("btn-status-legend")
         .addEventListener("click", openStatusLegendDialog);
@@ -4277,20 +4589,24 @@
     document
         .getElementById("btn-settings")
         .addEventListener("click", openSettingsView);
-    document
-        .getElementById("btn-settings-back")
-        .addEventListener("click", closeSettingsView);
     window.addEventListener("hashchange", syncPageView);
     document
         .getElementById("settings-theme")
         .addEventListener("change", onSettingsThemeChange);
     document
+        .getElementById("settings-lang")
+        .addEventListener("change", function () {
+            var next = this.value;
+            if (window.ZnunyDashboardI18n) {
+                beginOperation("Saving…");
+                window.setTimeout(function () {
+                    window.ZnunyDashboardI18n.setLanguage(next);
+                }, 220);
+            }
+        });
+    document
         .getElementById("settings-ide")
         .addEventListener("change", onSettingsIdeChange);
-    document.getElementById("lang").value = i18n.language;
-    document.getElementById("lang").addEventListener("change", function (e) {
-        i18n.setLanguage(e.target.value);
-    });
     document.getElementById("confirm-dialog").addEventListener("click", function (e) {
         var t = e.target.closest("[data-confirm]");
         if (t) {
@@ -4333,6 +4649,11 @@
         var legendDlg = document.getElementById("status-legend-dialog");
         if (legendDlg && !legendDlg.hidden) {
             closeStatusLegendDialog();
+            return;
+        }
+        var serviceDlg = document.getElementById("service-dialog");
+        if (serviceDlg && !serviceDlg.hidden) {
+            closeServiceDialog();
             return;
         }
         var packagesDlg = document.getElementById("packages-dialog");

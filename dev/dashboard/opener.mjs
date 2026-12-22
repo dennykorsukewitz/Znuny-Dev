@@ -14,6 +14,7 @@ const ZNUNY_DEV_DIR =
     process.env.ZNUNY_DEV_DIR || path.resolve(__dirname, "..", "..");
 const PORT = Number(process.env.OPENER_PORT || 9998);
 const FRAMEWORK_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+const OPENER_STARTED_AT = new Date().toISOString();
 
 function readFrameworkDir(framework) {
     const envFile = path.join(
@@ -158,7 +159,18 @@ const server = http.createServer((req, res) => {
     }
 
     if (u.pathname === "/health") {
-        json(res, 200, { ok: true });
+        json(res, 200, {
+            ok: true,
+            service: "host-opener",
+            pid: process.pid,
+            port: PORT,
+            node: process.version,
+            platform: process.platform,
+            started_at: OPENER_STARTED_AT,
+            uptime_s: Math.round(process.uptime()),
+            supervised: process.env.SUPERVISED === "1",
+            znuny_dev_dir: ZNUNY_DEV_DIR,
+        });
         return;
     }
 

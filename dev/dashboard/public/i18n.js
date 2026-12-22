@@ -13,7 +13,6 @@
         Cards: "Karten",
         Table: "Tabelle",
         Layout: "Darstellung",
-        Sort: "Sortierung",
         "Sort by": "Sortieren nach",
         "Sort direction": "Sortierrichtung",
         Name: "Name",
@@ -46,7 +45,29 @@
 
         // Settings view
         Back: "Zurück",
+        General: "Allgemein",
+        Specific: "Spezifisch",
+        Data: "Daten",
+        Storage: "Speicherort",
+        Fetching: "Abruf",
+        "Settings: ports, paths, and default editor are in .env and configs/instance/my.env.":
+            "Einstellungen: Ports, Pfade und Standard-Editor liegen in .env und configs/instance/my.env.",
+        "Tokens: the dashboard stores none. Database passwords for local instances are in the .env files.":
+            "Tokens: Das Dashboard speichert keine. Datenbank-Passwörter der lokalen Instanzen liegen in den .env-Dateien.",
+        "App data: none. Instance and container state comes live from Docker.":
+            "App-Daten: keine. Status von Instanzen und Containern kommt live von Docker.",
+        "Browser: theme, language, view, sort, and editor choice.":
+            "Browser: Design, Sprache, Ansicht, Sortierung und Editor-Auswahl.",
+        "The dashboard queries the local Docker daemon and host opener via /api/status automatically in the background.":
+            "Das Dashboard fragt den lokalen Docker-Daemon und den Host-Opener über /api/status automatisch im Hintergrund ab.",
+        "You can also trigger a refresh manually via Refresh in the header.":
+            "Zusätzlich kannst du den Abruf manuell über Aktualisieren im Kopf auslösen.",
+        Appearance: "Darstellung",
+        Editor: "Editor",
+        "Host opener": "Host-Opener",
         "Saved in this browser.": "In diesem Browser gespeichert.",
+        "Saving…": "Speichert…",
+        Saved: "Gespeichert",
         Theme: "Design",
         System: "System",
         Light: "Hell",
@@ -54,10 +75,41 @@
         "Default editor": "Standard-Editor",
         "No editor found": "Kein Editor gefunden",
         "From .env": "Aus .env",
-        "Folder and IDE buttons": "Ordner- und IDE-Buttons",
         "Host opener is running": "Host-Opener läuft",
         "Host opener is down. Run zd dashboard restart":
             "Host-Opener läuft nicht. Führe zd dashboard restart aus",
+        "Docker is running": "Docker läuft",
+        "Docker is not running": "Docker läuft nicht",
+        "Docker is running — click for details": "Docker läuft — Klick für Details",
+        "Docker is not running — click for details":
+            "Docker läuft nicht — Klick für Details",
+        "Host opener is running — click for details":
+            "Host-Opener läuft — Klick für Details",
+        "Host opener is down. Run zd dashboard restart — click for details":
+            "Host-Opener läuft nicht. Führe zd dashboard restart aus — Klick für Details",
+        "Server version": "Server-Version",
+        "Client version": "Client-Version",
+        "Operating system": "Betriebssystem",
+        Architecture: "Architektur",
+        "Containers running": "Laufende Container",
+        Images: "Images",
+        Address: "Adresse",
+        "Process ID": "Prozess-ID",
+        "Node.js": "Node.js",
+        Platform: "Plattform",
+        Started: "Gestartet",
+        Uptime: "Laufzeit",
+        Supervised: "Überwacht",
+        "Editors found": "Gefundene Editoren",
+        Yes: "Ja",
+        No: "Nein",
+        Unknown: "Unbekannt",
+        "Start Docker Desktop on the host, then click Refresh.":
+            "Starte Docker Desktop auf dem Host und klicke dann auf Aktualisieren.",
+        "Opens folders and editors on this host. Restart picks up opener changes without restarting the dashboard.":
+            "Öffnet Ordner und Editoren auf diesem Host. Neustart übernimmt Opener-Änderungen ohne Dashboard-Neustart.",
+        "Run zd dashboard restart — the supervisor then respawns the opener.":
+            "Führe zd dashboard restart aus — der Supervisor startet den Opener dann neu.",
 
         // Restart, stop
         "Restart dashboard?": "Dashboard neu starten?",
@@ -98,8 +150,8 @@
             "Aufsteigend (A→Z, älteste zuerst) oder absteigend",
         "Sort by {column}": "Nach {column} sortieren",
         "Toggle sort direction ({column})": "Sortierrichtung umkehren ({column})",
-        "Open status legend — instance and database container colors and Docker health labels":
-            "Statuslegende öffnen: Farben der Container und Docker-Health",
+        "Open legend — instance and database container colors and Docker health labels":
+            "Legende öffnen: Farben der Container und Docker-Health",
         "About Znuny-Dev — what it is, repository and support links":
             "Über Znuny-Dev: was es ist, Repository und Unterstützung",
         "Click to copy to clipboard": "Klick kopiert in die Zwischenablage",
@@ -186,8 +238,8 @@
             "Datenbank-Warnung: Container läuft nicht oder meldet gestoppt",
         "Database error — Docker health check failed":
             "Datenbank-Fehler: Docker-Healthcheck schlug fehl",
-        "Status legend": "Statuslegende",
-        "Close status legend dialog": "Statuslegende schließen",
+        Legend: "Legende",
+        "Close legend": "Legende schließen",
         "Summary dot": "Statuspunkt",
         "Docker health pill": "Docker-Health",
         Indicator: "Zeichen",

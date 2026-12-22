@@ -73,6 +73,8 @@ When the opener is down, Folder and IDE buttons are gray and struck through. Hov
 
 GUI **Dashboard restart** asks the host helper to run `zd dashboard restart` (container and opener). If the helper is not running, the button only restarts the container and, when the opener is already up, soft-restarts it.
 
+Header dots **Docker** and **Host opener** are buttons. Click opens a detail dialog: Docker shows server/client version, OS/architecture and container/image counts (`/api/config` fields `docker_status`, `docker_available`). Host opener shows address, PID, Node.js version, supervisor state, uptime, workspace and editors (`opener_status` from opener `/health`), plus — only when down — **Restart dashboard**.
+
 ---
 
 ## What you can do in the UI
@@ -84,8 +86,8 @@ GUI **Dashboard restart** asks the host helper to run `zd dashboard restart` (co
 - Open Znuny agent/customer login links
 - Open host workspace / IDE
 - See linked packages per instance (count and names) and link or unlink them (`zd link` / `zd unlink --only`). Tools from `DEV_TOOL_IDS` in `.env` that exist under `tools/` are in the same list (`zd link-tool` / `zd unlink-tool --only`). A stopped instance opens the same dialog with only the linked names. Those checkboxes stay disabled, and Manage stays hidden until the instance is running. Unlink all unchecks every linked item that still exists on disk. Apply stays gray until a package or tool is newly checked or a linked one is unchecked. Above Apply, LINK lists newly checked names and UNLINK lists unchecked linked names. A newly checked row shows a green + on the right; an unchecked linked row shows a red -. LINK uses that green, UNLINK that red. Afterwards shows DBInstall and CodeInstall (on) for new packages, DBUninstall and CodeUninstall (off) for unlinked packages, and Rebuild Config plus Delete Cache (on) for either change. Apply progress uses the bottom-right message stack. A failed step keeps the dialog open and shows the command output.
-- Switch the language (English, German) and the theme in the header. Both are saved in the browser
-- Burger menu at the right end of the header: settings (theme, default editor for this browser), restart dashboard, stop dashboard
+- Switch the theme in the header, theme and language (English, German) in the settings. Both are saved in the browser
+- Burger menu at the right end of the header: settings (theme, language, default editor for this browser), restart dashboard, stop dashboard
 - About dialog (version, docs links, support)
 
 ---

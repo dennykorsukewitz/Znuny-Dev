@@ -8,10 +8,11 @@ All notable changes to the Znuny Development Environment will be documented in t
 
 - Dashboard burger menu with settings (theme, default editor per browser), restart and stop. Stop runs `zd dashboard stop` through the host helper, or stops only the container without it.
 - Dashboard language switch (English, German), saved in the browser.
+- Dashboard settings and README list where settings, tokens, app data and browser choices are stored.
 
 ### Changed
 
-- The right end of the dashboard header has the same order as Punchcard and Overview: language, theme, help, menu. The restart icon next to the title moved into the menu and asks first.
+- The right end of the dashboard header has a new order: refresh, theme, help, menu. The restart icon next to the title moved into the menu and asks first.
 
 ### Removed
 

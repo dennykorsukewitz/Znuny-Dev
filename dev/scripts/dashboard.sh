@@ -157,7 +157,19 @@ install_host_restart_agent_macos() {
 </plist>
 EOF
     launchctl bootout "gui/${uid}/${label}" >/dev/null 2>&1 || true
-    launchctl bootstrap "gui/${uid}" "$plist"
+    # bootout is asynchronous: bootstrap fails until the old job is gone.
+    # Never fatal, the opener must start without the helper too.
+    local attempt loaded=0
+    for attempt in 1 2 3 4 5 6 7 8 9 10; do
+        if launchctl bootstrap "gui/${uid}" "$plist" >/dev/null 2>&1; then
+            loaded=1
+            break
+        fi
+        sleep 0.5
+    done
+    if [ "$loaded" -eq 0 ]; then
+        print_warning "Host restart helper not loaded (launchctl bootstrap failed)"
+    fi
     launchctl enable "gui/${uid}/${label}" >/dev/null 2>&1 || true
 }
 

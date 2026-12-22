@@ -529,24 +529,126 @@ async function readOpenerConfig() {
     return data;
 }
 
+function runDockerJson(args) {
+    return new Promise((resolve) => {
+        let settled = false;
+        let out = "";
+        const done = (data) => {
+            if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                resolve(data);
+            }
+        };
+        const child = spawn("docker", args, { stdio: ["ignore", "pipe", "ignore"] });
+        const timer = setTimeout(() => {
+            try {
+                child.kill("SIGKILL");
+            } catch {}
+            done(null);
+        }, 3000);
+        child.stdout.on("data", (chunk) => {
+            out += chunk;
+        });
+        child.on("error", () => done(null));
+        child.on("close", (code) => {
+            if (code !== 0) {
+                done(null);
+                return;
+            }
+            try {
+                done(JSON.parse(out));
+            } catch {
+                done(null);
+            }
+        });
+    });
+}
+
+/** Docker engine + client facts for the header Docker dialog. Never throws. */
+async function dockerStatus() {
+    const empty = {
+        available: false,
+        server_version: null,
+        client_version: null,
+        operating_system: null,
+        architecture: null,
+        containers_running: null,
+        containers_total: null,
+        images: null,
+    };
+    const [version, info] = await Promise.all([
+        runDockerJson(["version", "--format", "{{json .}}"]),
+        runDockerJson(["info", "--format", "{{json .}}"]),
+    ]);
+    if (!version || !version.Server) {
+        return empty;
+    }
+    return {
+        available: true,
+        server_version: version.Server.Version || null,
+        client_version: version.Client ? version.Client.Version || null : null,
+        operating_system:
+            version.Server.Os || (info && info.OSType) || null,
+        architecture:
+            version.Server.Arch || (info && info.Architecture) || null,
+        containers_running:
+            info && typeof info.ContainersRunning === "number"
+                ? info.ContainersRunning
+                : null,
+        containers_total:
+            info && typeof info.Containers === "number" ? info.Containers : null,
+        images: info && typeof info.Images === "number" ? info.Images : null,
+    };
+}
+
+async function readOpenerStatus() {
+    try {
+        const upstream = await fetch(openerBaseUrl() + "/health", {
+            method: "GET",
+            signal: AbortSignal.timeout(1500),
+        });
+        if (!upstream.ok) {
+            return null;
+        }
+        const data = await upstream.json();
+        return data && typeof data === "object" ? data : null;
+    } catch {
+        return null;
+    }
+}
+
 async function handleDashboardConfig(res) {
     const inDocker = fs.existsSync("/.dockerenv");
     let openerAvailable = !inDocker;
     let body = null;
+    let openerStatus = null;
+    const dockerCheck = dockerStatus();
     if (inDocker) {
         openerAvailable = await openerIsReachable();
         if (openerAvailable) {
             try {
-                body = await readOpenerConfig();
+                [body, openerStatus] = await Promise.all([
+                    readOpenerConfig(),
+                    readOpenerStatus(),
+                ]);
             } catch {
                 body = null;
             }
         }
+    } else {
+        // Host-direct mode: opener (if any) is reachable via OPENER_HOST.
+        openerStatus = await readOpenerStatus();
     }
     if (!body) {
         body = buildDashboardIdeConfig(getZnunyDevDir());
     }
     body.opener_available = openerAvailable;
+    body.opener_status = openerStatus;
+    body.opener_port = OPENER_PORT;
+    const docker = await dockerCheck;
+    body.docker_available = docker.available;
+    body.docker_status = docker;
     res.writeHead(200, {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "no-store",

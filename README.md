@@ -107,6 +107,17 @@ Also in `docs/images/`: [zd status](docs/images/cli-status.png), [zd release --h
 
 Start with `zd dashboard start`, then open [http://127.0.0.1:9999/](http://127.0.0.1:9999/). Card and table views, Docker health, start/stop/restart, workspace and IDE links — see the preview under [Features](#-features).
 
+#### Where data is stored
+
+This is where the dashboard keeps its data. **Settings → Data** shows the same list.
+
+| Data | Place |
+| --- | --- |
+| Settings: ports, paths, default editor | `.env`, overridden by `configs/instance/my.env` |
+| Tokens | None stored by the dashboard. Database passwords of the local instances are plain text in the `.env` files, for local development only |
+| App data | None. Instance and container state comes live from Docker |
+| Browser: theme, language, view, sort, editor choice | `localStorage` |
+
 ## ⚙️ Configuration
 
 ### Project configs (`configs/`)

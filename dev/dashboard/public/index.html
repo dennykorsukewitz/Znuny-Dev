@@ -20,12 +20,6 @@
           <div class="hero-left">
             <h1 class="site-title">
               <a href="#" class="site-title-link" id="site-title-reload">Znuny Development</a>
-              <button type="button" id="btn-dashboard-restart" class="site-title-restart" aria-label="Restart dashboard">
-                <svg class="site-title-restart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M21 12a9 9 0 1 1-2.6-6.4"/>
-                  <path d="M21 3v6h-6"/>
-                </svg>
-              </button>
             </h1>
             <p class="hero-sub">
               Local development instances
@@ -57,6 +51,12 @@
           </div>
           <div class="hero-actions">
             <button type="button" id="btn-refresh" class="btn btn-primary">Refresh</button>
+            <label class="lang-switch" translate="no">
+              <select id="lang" aria-label="Language">
+                <option value="en">English</option>
+                <option value="de">Deutsch</option>
+              </select>
+            </label>
             <label class="toggle-switch toggle-switch-theme" for="theme-toggle">
               <input type="checkbox" id="theme-toggle" aria-label="Switch to dark theme"/>
               <span class="toggle-track-theme" aria-hidden="true">
@@ -89,6 +89,14 @@
             <button type="button" id="btn-status-legend" class="hero-help-btn" aria-label="Status legend">
               <span class="hero-help-icon" aria-hidden="true">?</span>
             </button>
+            <button type="button" id="menu-button" class="hero-help-btn" popovertarget="app-menu" title="Menu" aria-label="Menu">
+              <span class="hero-help-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
+            </button>
+            <div id="app-menu" class="app-menu" popover>
+              <button type="button" id="btn-settings" class="app-menu-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
+              <button type="button" id="btn-dashboard-restart" class="app-menu-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg><span>Restart dashboard</span></button>
+              <button type="button" id="btn-dashboard-stop" class="app-menu-item app-menu-item-danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M18.4 6.6a8 8 0 1 1-12.8 0"/></svg><span>Stop dashboard</span></button>
+            </div>
           </div>
         </div>
       </header>
@@ -279,7 +287,7 @@
       <div id="confirm-dialog" class="app-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title">
         <div class="app-dialog-backdrop" data-confirm="0"></div>
         <div class="app-dialog-panel">
-          <button type="button" class="app-dialog-x" data-confirm="0" aria-label="Close" title="Close dialog without deleting anything">
+          <button type="button" class="app-dialog-x" data-confirm="0" aria-label="Close" title="Close dialog, nothing changes">
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.7 3.7l8.6 8.6M12.3 3.7l-8.6 8.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           </button>
           <h2 id="confirm-dialog-title" class="app-dialog-title">Delete instance?</h2>
@@ -291,8 +299,32 @@
         </div>
       </div>
 
-      <section id="instances" class="instances-view" aria-live="polite"></section>
-      <section id="services" class="services-section" hidden aria-label="Database, Selenium and Adminer containers"></section>
+      <div id="dashboard-main">
+        <section id="instances" class="instances-view" aria-live="polite"></section>
+        <section id="services" class="services-section" hidden aria-label="Database, Selenium and Adminer containers"></section>
+      </div>
+
+      <section id="settings-view" class="settings-view" hidden aria-labelledby="settings-view-title">
+        <div class="settings-head">
+          <button type="button" id="btn-settings-back" class="btn">Back</button>
+          <h2 id="settings-view-title">Settings</h2>
+        </div>
+        <div class="settings-panel">
+          <div class="settings-fields">
+            <label for="settings-theme">Theme</label>
+            <select id="settings-theme">
+              <option value="">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+            <label for="settings-ide">Default editor</label>
+            <select id="settings-ide"></select>
+            <span>Folder and IDE buttons</span>
+            <span id="settings-opener"></span>
+          </div>
+          <p class="settings-note">Saved in this browser.</p>
+        </div>
+      </section>
 
       <footer class="site-footer">
         <p>Znuny Development Environment · <a href="https://www.znuny.com/en" target="_blank" rel="noopener">Znuny</a> · Powered by <a href="https://www.docker.com/" target="_blank" rel="noopener">Docker</a> · Repository: <a href="https://github.com/dennykorsukewitz/Znuny-Dev" target="_blank" rel="noopener">Znuny-Dev</a></p>
@@ -306,6 +338,7 @@
 
   <!-- Mock /api/status for UI testing: uncomment the next line (before app.js) -->
   <!-- <script src="/mock-status-data.js"></script> -->
+  <script src="/i18n.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

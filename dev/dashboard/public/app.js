@@ -3,6 +3,8 @@
     var storageView = "znuny-dashboard-view";
     var storageSortKey = "znuny-dashboard-sort";
     var storageSortDir = "znuny-dashboard-sort-dir";
+    var storageIde = "znuny-dashboard-ide";
+    var i18n = window.ZnunyDashboardI18n;
 
     var lastData = null;
     var nextOperationId = 1;
@@ -22,6 +24,8 @@
             reloadPage: "Reload the dashboard page",
             restartDashboard:
                 "Restart dashboard container (pick up UI / server changes — same as zd dashboard restart)",
+            stopDashboard:
+                "Stop dashboard container (same as zd dashboard stop)",
             refreshStatus:
                 "Fetch latest instance status (zd status JSON — Docker health, ports, paths)",
             themeDark:
@@ -166,13 +170,15 @@
         },
         generatedAt: "Status snapshot from last Refresh: {time}",
         confirm: {
-            cancel: "Close dialog without deleting anything",
+            cancel: "Close dialog, nothing changes",
             delete: "Confirm delete — runs zd remove (irreversible)",
         },
         about: {
             close: "Close about dialog",
         },
     };
+
+    i18n.translateObject(TOOLTIPS);
 
     function setElementTooltip(el, text) {
         if (el && text) {
@@ -199,6 +205,10 @@
             TOOLTIPS.ui.restartDashboard
         );
         setElementTooltip(
+            document.getElementById("btn-dashboard-stop"),
+            TOOLTIPS.ui.stopDashboard
+        );
+        setElementTooltip(
             document.getElementById("btn-refresh"),
             TOOLTIPS.ui.refreshStatus
         );
@@ -223,10 +233,6 @@
         setElementTooltip(
             document.querySelector("#confirm-dialog [data-confirm='0']"),
             TOOLTIPS.confirm.cancel
-        );
-        setElementTooltip(
-            document.querySelector("#confirm-dialog [data-confirm='1']"),
-            TOOLTIPS.confirm.delete
         );
         setElementTooltip(
             document.getElementById("btn-status-legend"),
@@ -289,6 +295,107 @@
         var btn = document.getElementById("btn-about");
         if (btn) {
             btn.focus();
+        }
+    }
+
+    function bindAppMenu() {
+        var menu = document.getElementById("app-menu");
+        function close() {
+            if (menu.matches(":popover-open")) {
+                menu.hidePopover();
+            }
+        }
+        menu.addEventListener("beforetoggle", function (e) {
+            if (e.newState !== "open") {
+                return;
+            }
+            var button = document
+                .getElementById("menu-button")
+                .getBoundingClientRect();
+            var width = document.documentElement.clientWidth;
+            menu.style.top = button.bottom + 6 + "px";
+            menu.style.right =
+                Math.max(8, Math.min(width - button.right, width - 216)) + "px";
+        });
+        menu.addEventListener("click", close);
+        window.addEventListener("scroll", close, { passive: true });
+        window.addEventListener("resize", close);
+    }
+
+    function renderSettingsView() {
+        var stored = getStoredTheme();
+        document.getElementById("settings-theme").value =
+            stored === "light" || stored === "dark" ? stored : "";
+
+        var ides = dashboardConfig.available_ides || [];
+        var select = document.getElementById("settings-ide");
+        var fromEnv = getConfiguredIde();
+        select.textContent = "";
+        select.appendChild(
+            new Option(
+                fromEnv ? "From .env (" + fromEnv.label + ")" : "No editor found",
+                ""
+            )
+        );
+        ides.forEach(function (ide) {
+            select.appendChild(new Option(ide.label, ide.id));
+        });
+        var chosen = getStoredIde();
+        select.value = chosen ? chosen.id : "";
+        select.disabled = !ides.length;
+
+        document.getElementById("settings-opener").textContent =
+            dashboardConfig.opener_available
+                ? "Host opener is running"
+                : "Host opener is down. Run zd dashboard restart";
+    }
+
+    function syncPageView() {
+        var onSettings = window.location.hash === "#settings";
+        document.getElementById("dashboard-main").hidden = onSettings;
+        document.getElementById("instances-toolbar").hidden = onSettings;
+        document.getElementById("settings-view").hidden = !onSettings;
+        var menuItem = document.getElementById("btn-settings");
+        if (onSettings) {
+            menuItem.setAttribute("aria-current", "page");
+            renderSettingsView();
+        } else {
+            menuItem.removeAttribute("aria-current");
+        }
+    }
+
+    function openSettingsView() {
+        if (window.location.hash !== "#settings") {
+            window.location.hash = "#settings";
+        } else {
+            syncPageView();
+        }
+    }
+
+    function closeSettingsView() {
+        if (window.location.hash === "#settings") {
+            window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+        syncPageView();
+    }
+
+    function onSettingsThemeChange() {
+        var mode = document.getElementById("settings-theme").value;
+        try {
+            if (mode) {
+                localStorage.setItem(themeKey, mode);
+            } else {
+                localStorage.removeItem(themeKey);
+            }
+        } catch (e) {}
+        applyTheme(mode);
+        syncThemeSwitch();
+    }
+
+    function onSettingsIdeChange() {
+        setStored(storageIde, document.getElementById("settings-ide").value);
+        if (lastData) {
+            renderView();
         }
     }
 
@@ -609,6 +716,9 @@
         } catch (e) {}
         applyTheme(mode);
         syncThemeSwitch();
+        if (!document.getElementById("settings-view").hidden) {
+            document.getElementById("settings-theme").value = mode;
+        }
     }
 
     function escapeHtml(s) {
@@ -1244,20 +1354,39 @@
 
     var confirmDone = null;
 
-    function confirmDelete(framework) {
+    /** options: title, html (trusted markup), action, tip */
+    function openConfirm(options) {
         var dlg = document.getElementById("confirm-dialog");
-        var msg = document.getElementById("confirm-dialog-message");
-        var safeFw = escapeHtml(framework);
-        msg.innerHTML =
-            "Delete <span class=\"confirm-dialog-framework\">" +
-            safeFw +
-            "</span>?\nThis permanently removes containers, database, instance config, and the framework folder (frameworks/<span class=\"confirm-dialog-framework\">" +
-            safeFw +
-            "</span>).";
+        var ok = dlg.querySelector("button[data-confirm='1']");
+        document.getElementById("confirm-dialog-title").textContent =
+            options.title;
+        document.getElementById("confirm-dialog-message").innerHTML =
+            options.html;
+        ok.textContent = options.action;
+        ok.title = options.tip;
         dlg.hidden = false;
         document.body.classList.add("app-dialog-open");
+        dlg.querySelector("button.btn[data-confirm='0']").focus();
         return new Promise(function (resolve) {
             confirmDone = resolve;
+        });
+    }
+
+    function confirmDelete(framework) {
+        var name =
+            '<span class="confirm-dialog-framework" translate="no">' +
+            escapeHtml(framework) +
+            "</span>";
+        return openConfirm({
+            title: "Delete instance?",
+            html: tooltipFormat(
+                i18n.translate(
+                    "Delete {framework}?\nThis permanently removes containers, database, instance config, and the framework folder (frameworks/{framework})."
+                ),
+                { framework: name }
+            ),
+            action: "Delete",
+            tip: TOOLTIPS.confirm.delete,
         });
     }
 
@@ -1773,7 +1902,7 @@
         if (isNaN(d.getTime())) {
             return isoString;
         }
-        return d.toLocaleString(undefined, {
+        return d.toLocaleString(i18n.language === "de" ? "de" : undefined, {
             dateStyle: "medium",
             timeStyle: "medium",
         });
@@ -2423,8 +2552,25 @@
         return escapeHtml(fw);
     }
 
-    /** Folder + IDE buttons (DEFAULT_IDE from configs/instance/my.env). */
+    /** Editor chosen in the settings dialog, if it still exists on this system. */
+    function getStoredIde() {
+        var id = null;
+        try {
+            id = localStorage.getItem(storageIde);
+        } catch (e) {}
+        return (
+            (dashboardConfig.available_ides || []).filter(function (ide) {
+                return id && ide.id === id;
+            })[0] || null
+        );
+    }
+
     function getPrimaryIde() {
+        return getStoredIde() || getConfiguredIde();
+    }
+
+    /** Folder + IDE buttons (DEFAULT_IDE from configs/instance/my.env). */
+    function getConfiguredIde() {
         var list = dashboardConfig.available_ides || [];
         var defId = dashboardConfig.default_ide;
         var defCmd = dashboardConfig.default_ide_cmd;
@@ -3816,6 +3962,80 @@
         return attempt();
     }
 
+    function setDashboardButtonsBusy(busy) {
+        document.getElementById("btn-dashboard-restart").disabled = busy;
+        document.getElementById("btn-dashboard-stop").disabled = busy;
+    }
+
+    function stopDashboard() {
+        openConfirm({
+            title: "Stop dashboard?",
+            html: "The page is offline until you run zd dashboard start. Instances keep running.",
+            action: "Stop dashboard",
+            tip: TOOLTIPS.ui.stopDashboard,
+        }).then(function (ok) {
+            if (!ok) {
+                return;
+            }
+            var banner = document.getElementById("error-banner");
+            var opId = beginOperation("Dashboard · stopping");
+            banner.hidden = true;
+            setDashboardButtonsBusy(true);
+            fetch("/api/dashboard/stop", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: "{}",
+            })
+                .then(function (r) {
+                    if (!r.ok) {
+                        throw new Error("HTTP " + r.status);
+                    }
+                    return waitForDashboardDown(30000);
+                })
+                .then(function () {
+                    return fetch("/api/health", { cache: "no-store" }).then(
+                        function (r) {
+                            return r.ok;
+                        },
+                        function () {
+                            return false;
+                        }
+                    );
+                })
+                .then(function (running) {
+                    if (running) {
+                        setDashboardButtonsBusy(false);
+                    }
+                    banner.textContent = running
+                        ? "Dashboard is still running. Try: zd dashboard stop"
+                        : "Dashboard has stopped. Start it again with: zd dashboard start";
+                })
+                .catch(function (e) {
+                    setDashboardButtonsBusy(false);
+                    banner.textContent =
+                        "Dashboard stop failed: " +
+                        (e && e.message ? e.message : String(e));
+                })
+                .finally(function () {
+                    endOperation(opId);
+                    banner.hidden = false;
+                });
+        });
+    }
+
+    function confirmDashboardRestart() {
+        openConfirm({
+            title: "Restart dashboard?",
+            html: "The dashboard restarts and the page reloads. Instances keep running.",
+            action: "Restart dashboard",
+            tip: TOOLTIPS.ui.restartDashboard,
+        }).then(function (ok) {
+            if (ok) {
+                restartDashboard();
+            }
+        });
+    }
+
     function restartDashboard() {
         var btn = document.getElementById("btn-dashboard-restart");
         var banner = document.getElementById("error-banner");
@@ -3831,8 +4051,7 @@
         banner.hidden = true;
         banner.textContent = "";
         if (btn) {
-            btn.disabled = true;
-            btn.classList.add("is-busy");
+            setDashboardButtonsBusy(true);
         }
         var opId = beginOperation("Dashboard · restarting");
         fetch("/api/dashboard/restart", {
@@ -3874,8 +4093,7 @@
                 endOperation(opId);
                 if (!ready) {
                     if (btn) {
-                        btn.disabled = false;
-                        btn.classList.remove("is-busy");
+                        setDashboardButtonsBusy(false);
                     }
                     banner.hidden = false;
                     banner.textContent =
@@ -3887,8 +4105,7 @@
             .catch(function (e) {
                 endOperation(opId);
                 if (btn) {
-                    btn.disabled = false;
-                    btn.classList.remove("is-busy");
+                    setDashboardButtonsBusy(false);
                 }
                 banner.hidden = false;
                 banner.textContent =
@@ -4044,11 +4261,36 @@
     });
     document.getElementById("site-title-reload").addEventListener("click", function (e) {
         e.preventDefault();
+        if (window.location.hash === "#settings") {
+            closeSettingsView();
+            return;
+        }
         location.reload();
     });
     document
         .getElementById("btn-dashboard-restart")
-        .addEventListener("click", restartDashboard);
+        .addEventListener("click", confirmDashboardRestart);
+    document
+        .getElementById("btn-dashboard-stop")
+        .addEventListener("click", stopDashboard);
+    bindAppMenu();
+    document
+        .getElementById("btn-settings")
+        .addEventListener("click", openSettingsView);
+    document
+        .getElementById("btn-settings-back")
+        .addEventListener("click", closeSettingsView);
+    window.addEventListener("hashchange", syncPageView);
+    document
+        .getElementById("settings-theme")
+        .addEventListener("change", onSettingsThemeChange);
+    document
+        .getElementById("settings-ide")
+        .addEventListener("change", onSettingsIdeChange);
+    document.getElementById("lang").value = i18n.language;
+    document.getElementById("lang").addEventListener("change", function (e) {
+        i18n.setLanguage(e.target.value);
+    });
     document.getElementById("confirm-dialog").addEventListener("click", function (e) {
         var t = e.target.closest("[data-confirm]");
         if (t) {
@@ -4244,6 +4486,7 @@
     initToolbar();
     loadVersionInfo();
     loadDashboardConfig().then(function () {
+        syncPageView();
         loadStatus();
     });
 })();

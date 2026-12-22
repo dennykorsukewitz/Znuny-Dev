@@ -62,7 +62,7 @@ Compose stack: `dev/docker/compose-dashboard.yml`.
 
 ## Host opener / supervisor
 
-Folder and IDE buttons use an optional host process (`opener.mjs` on `127.0.0.1:9998`) and **Node.js on the host**. `zd dashboard start` also starts a host helper (`host-restart-agent.mjs`, launchd on macOS, systemd --user or nohup on Linux). The dashboard Restart button writes `.dashboard-host-restart`; the helper then runs `zd dashboard restart` on the host, which restarts the container and the opener. Without that helper (or without host Node.js), the button can only restart the container.
+Folder and IDE buttons use an optional host process (`opener.mjs` on `127.0.0.1:9998`) and **Node.js on the host**. `zd dashboard start` also starts a host helper (`host-restart-agent.mjs`, launchd on macOS, systemd --user or nohup on Linux). The dashboard Restart button writes `.dashboard-host-restart`; the helper then runs `zd dashboard restart` on the host, which restarts the container and the opener. Without that helper (or without host Node.js), the button can only restart the container. **Stop dashboard** works the same way with `.dashboard-host-stop` and `zd dashboard stop`; without the helper it only stops the container.
 
 When the opener is down, Folder and IDE buttons are gray and struck through. Hover shows `Run zd dashboard restart`. `/api/config` reports `opener_available`.
 
@@ -84,6 +84,8 @@ GUI **Dashboard restart** asks the host helper to run `zd dashboard restart` (co
 - Open Znuny agent/customer login links
 - Open host workspace / IDE
 - See linked packages per instance (count and names) and link or unlink them (`zd link` / `zd unlink --only`). Tools from `DEV_TOOL_IDS` in `.env` that exist under `tools/` are in the same list (`zd link-tool` / `zd unlink-tool --only`). A stopped instance opens the same dialog with only the linked names. Those checkboxes stay disabled, and Manage stays hidden until the instance is running. Unlink all unchecks every linked item that still exists on disk. Apply stays gray until a package or tool is newly checked or a linked one is unchecked. Above Apply, LINK lists newly checked names and UNLINK lists unchecked linked names. A newly checked row shows a green + on the right; an unchecked linked row shows a red -. LINK uses that green, UNLINK that red. Afterwards shows DBInstall and CodeInstall (on) for new packages, DBUninstall and CodeUninstall (off) for unlinked packages, and Rebuild Config plus Delete Cache (on) for either change. Apply progress uses the bottom-right message stack. A failed step keeps the dialog open and shows the command output.
+- Switch the language (English, German) and the theme in the header. Both are saved in the browser
+- Burger menu at the right end of the header: settings (theme, default editor for this browser), restart dashboard, stop dashboard
 - About dialog (version, docs links, support)
 
 ---

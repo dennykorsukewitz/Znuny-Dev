@@ -969,13 +969,13 @@ async function tryRestartOpener() {
 }
 
 /**
- * Ask the host helper to run `zd dashboard restart` (container + opener).
- * Returns true when the helper acks. The helper restarts this container.
+ * Ask the host helper to run `zd dashboard restart` or `zd dashboard stop`
+ * (container + opener). Returns true when the helper acks.
  */
-async function requestHostDashboardRestart() {
+async function requestHostDashboard(action) {
     const root = getZnunyDevDir();
-    const trigger = path.join(root, ".dashboard-host-restart");
-    const ack = path.join(root, ".dashboard-host-restart.ack");
+    const trigger = path.join(root, ".dashboard-host-" + action);
+    const ack = trigger + ".ack";
     const token = String(Date.now());
     try {
         fs.unlinkSync(ack);
@@ -1005,7 +1005,7 @@ async function requestHostDashboardRestart() {
 /** Restart via host `zd dashboard restart` when the helper is up; else container-only. */
 async function handleDashboardRestart(res) {
     const inDocker = fs.existsSync("/.dockerenv");
-    if (inDocker && (await requestHostDashboardRestart())) {
+    if (inDocker && (await requestHostDashboard("restart"))) {
         res.writeHead(200, {
             "Content-Type": "application/json; charset=utf-8",
             "Cache-Control": "no-store",
@@ -1049,6 +1049,31 @@ async function handleDashboardRestart(res) {
                 "[dashboard] restart spawn failed:",
                 e && e.message ? e.message : e,
             );
+        });
+        child.unref();
+    }, 250);
+}
+
+/** Stop via host `zd dashboard stop` when the helper is up; else container-only. */
+async function handleDashboardStop(res) {
+    const viaHost =
+        fs.existsSync("/.dockerenv") && (await requestHostDashboard("stop"));
+    res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+    });
+    res.end(JSON.stringify({ ok: true, stopping: true }));
+    if (viaHost) {
+        return;
+    }
+    setTimeout(() => {
+        const child = spawn(
+            "docker",
+            ["stop", process.env.DASHBOARD_CONTAINER_NAME || "znuny-dashboard"],
+            { stdio: "ignore", detached: true },
+        );
+        child.on("error", (e) => {
+            console.error("[dashboard] stop spawn failed:", e.message);
         });
         child.unref();
     }, 250);
@@ -1110,6 +1135,29 @@ const server = http.createServer((req, res) => {
             "Cache-Control": "no-store",
         });
         res.end(JSON.stringify({ error: "method not allowed" }));
+        return;
+    }
+
+    if (pathname === "/api/dashboard/stop") {
+        if (req.method !== "POST") {
+            res.writeHead(405, {
+                "Content-Type": "application/json; charset=utf-8",
+                Allow: "POST",
+                "Cache-Control": "no-store",
+            });
+            res.end(JSON.stringify({ error: "method not allowed" }));
+            return;
+        }
+        // Foreign pages cannot send JSON without a preflight, which is never answered.
+        if (!String(req.headers["content-type"]).startsWith("application/json")) {
+            jsonError(res, 415, "JSON expected");
+            return;
+        }
+        handleDashboardStop(res).catch((e) => {
+            if (!res.headersSent) {
+                jsonError(res, 500, "dashboard stop failed", e.message);
+            }
+        });
         return;
     }
 

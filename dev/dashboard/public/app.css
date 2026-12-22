@@ -419,57 +419,6 @@ body.theme-dark .hero {
   color: var(--accent);
 }
 
-.site-title-restart {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  margin: 0;
-  padding: 0;
-  border: 1px solid color-mix(in srgb, var(--hero-text) 22%, var(--hero-bar));
-  background: color-mix(in srgb, var(--hero-text) 12%, var(--hero-bar));
-  color: color-mix(in srgb, var(--hero-text) 78%, var(--hero-bar));
-  cursor: pointer;
-  border-radius: 50%;
-  opacity: 0.7;
-  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.site-title:hover .site-title-restart,
-.site-title-restart:focus-visible {
-  opacity: 0.9;
-}
-
-.site-title-restart:hover {
-  opacity: 1;
-  color: var(--hero-text);
-  background: color-mix(in srgb, var(--hero-text) 20%, var(--hero-bar));
-  border-color: color-mix(in srgb, var(--orange) 45%, var(--hero-bar));
-}
-
-.site-title-restart:focus-visible {
-  outline: 2px solid var(--orange);
-  outline-offset: 2px;
-}
-
-.site-title-restart:disabled {
-  opacity: 0.35;
-  cursor: wait;
-  pointer-events: none;
-}
-
-.site-title-restart-icon {
-  width: 15px;
-  height: 15px;
-  display: block;
-}
-
-.site-title-restart.is-busy .site-title-restart-icon {
-  animation: zd-spinner-rotate 0.85s linear infinite;
-}
-
 .hero-sub {
   font-size: 0.75rem;
   color: var(--hero-muted);
@@ -705,6 +654,58 @@ body.theme-dark .hero {
   outline-offset: 2px;
 }
 
+/* Same right end as Punchcard and Overview: language, theme, help, menu. */
+.lang-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  color: var(--heading);
+}
+
+.lang-switch select {
+  width: auto;
+  height: var(--hero-control-h);
+  margin: 0;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background-color: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: calc(var(--hero-control-h) - 2px);
+  cursor: pointer;
+  appearance: none;
+}
+
+.lang-switch::after {
+  content: "";
+  position: absolute;
+  right: 9px;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.lang-switch:hover {
+  color: var(--orange);
+}
+
+.lang-switch:hover select {
+  border-color: var(--orange);
+  background-color: color-mix(in srgb, var(--orange) 8%, var(--surface));
+}
+
+.lang-switch select:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
 .hero-help-btn {
   display: inline-flex;
   align-items: center;
@@ -719,21 +720,20 @@ body.theme-dark .hero {
   color: inherit;
 }
 
-.hero .hero-help-icon {
+.hero-help-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--hero-control-h);
+  height: var(--hero-control-h);
   flex-shrink: 0;
-  border-radius: 50%;
+  border-radius: 6px;
   font-size: 0.85rem;
   font-weight: 700;
   line-height: 1;
   color: color-mix(in srgb, var(--hero-text) 88%, var(--hero-bar));
   background: color-mix(in srgb, var(--hero-text) 14%, var(--hero-bar));
   border: 1px solid color-mix(in srgb, var(--hero-text) 28%, var(--hero-bar));
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .hero-help-btn:hover .hero-help-icon {
@@ -749,6 +749,139 @@ body.theme-dark .hero {
 .hero-help-btn:focus-visible .hero-help-icon {
   outline: 2px solid var(--orange);
   outline-offset: 2px;
+}
+
+/* Burger menu. A popover sits in the top layer, so the hero cannot clip it. */
+.hero-help-icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.app-menu {
+  position: fixed;
+  inset: auto;
+  width: 13rem;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 10px 28px var(--shadow);
+  box-sizing: border-box;
+}
+
+.app-menu:popover-open {
+  display: grid;
+  gap: 4px;
+}
+
+.app-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--heading);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.app-menu-item svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.app-menu-item:hover,
+.app-menu-item[aria-current] {
+  border-color: var(--orange);
+  color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 8%, var(--surface));
+}
+
+.app-menu-item:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 1px;
+}
+
+.app-menu-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.app-menu-item-danger { color: var(--bad); }
+
+.app-menu-item-danger:hover {
+  border-color: var(--bad);
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 10%, var(--surface));
+}
+
+.hero-toolbar[hidden] {
+  display: none;
+}
+
+.settings-view {
+  margin: 0 0 32px;
+}
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+}
+
+.settings-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--heading);
+}
+
+.settings-panel {
+  max-width: 34rem;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-12);
+  background: var(--surface);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+
+.settings-fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 16px;
+  font-size: 0.82rem;
+}
+
+.settings-fields select {
+  height: var(--hero-control-h);
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--heading);
+  font: inherit;
+}
+
+.settings-note {
+  margin: 14px 0 0;
+  font-size: 0.75rem;
+  color: var(--muted);
 }
 
 @media (max-width: 520px) {
@@ -836,9 +969,13 @@ body.theme-dark .hero {
 }
 
 .hero .view-switch .segment {
-  border: 1px solid var(--segment-toggle-border);
-  background: color-mix(in srgb, var(--hero-text) 9%, var(--hero-bar));
-  color: var(--hero-text);
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-6);
+  background: transparent;
+  color: var(--heading);
+  font-size: 0.78rem;
 }
 
 .toggle {
@@ -1018,15 +1155,21 @@ body.theme-dark .hero {
 }
 
 .hero .view-switch .segment:hover {
-  border-color: var(--segment-toggle-active);
+  border-color: var(--orange);
   color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 8%, var(--surface));
 }
 
 .hero .view-switch .segment-active {
-  /* Fill + border from the same orange/chrome mix so the interior is not muddier than the edge */
   background: color-mix(in srgb, var(--orange) 40%, var(--hero-bar));
-  border-color: color-mix(in srgb, var(--orange) 62%, var(--hero-bar));
-  color: var(--hero-text);
+  border-color: var(--orange);
+  color: #ffffff;
+}
+
+.hero .view-switch .segment-active:hover {
+  background: var(--orange-hover);
+  border-color: var(--orange-hover);
+  color: #ffffff;
 }
 
 .hero .toolbar-select {
